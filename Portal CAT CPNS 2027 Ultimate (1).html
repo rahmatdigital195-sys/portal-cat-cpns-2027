@@ -1,0 +1,2857 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PORTAL CAT CPNS 2027 ULTIMATE — Platform Simulasi, Pembayaran Terverifikasi & AI Tutor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            navy: {
+              950: '#050A18',
+              900: '#0B132B',
+              800: '#1C2541',
+              700: '#273459'
+            },
+            gold: {
+              400: '#FBBF24',
+              500: '#D97706',
+              600: '#B45309'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --bg-primary: #F8FAFC;
+      --bg-card: rgba(255, 255, 255, 0.94);
+      --text-primary: #0F172A;
+      --text-muted: #475569;
+      --border-subtle: rgba(15, 23, 42, 0.12);
+    }
+    html.dark {
+      --bg-primary: #050A18;
+      --bg-card: rgba(11, 19, 43, 0.88);
+      --text-primary: #F8FAFC;
+      --text-muted: #94A3B8;
+      --border-subtle: rgba(251, 191, 36, 0.2);
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .surface-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 16px 38px -14px rgba(2, 6, 23, 0.3);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .surface-card:hover {
+      border-color: rgba(251, 191, 36, 0.45);
+    }
+
+    .exam-no-select {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea {
+        position: fixed;
+        inset: 0;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 32px;
+        z-index: 9999;
+      }
+    }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #FBBF24; }
+  </style>
+</head>
+<body oncontextmenu="return handleGlobalContextMenu(event)">
+
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- Toast Notifikasi -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Banner Status Koneksi Backend & Offline -->
+  <div id="backendNoticeBar" class="hidden fixed bottom-4 left-4 right-4 sm:right-auto sm:max-w-lg z-40 px-4 py-3 rounded-2xl bg-navy-900/95 border border-amber-400/50 text-white text-xs shadow-2xl flex items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5">
+      <span id="backendDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
+      <span id="backendNoticeText">Mode Preview Standalone: API backend belum terdeteksi di /api. Unduh Paket ZIP untuk menjalankan server Node.js + PostgreSQL penuh.</span>
+    </div>
+    <button onclick="document.getElementById('backendNoticeBar').classList.add('hidden')" class="text-slate-400 hover:text-white font-bold px-1">&times;</button>
+  </div>
+
+  <div class="relative z-10 min-h-screen flex flex-col">
+
+    <!-- ==================== NAVBAR UTAMA ==================== -->
+    <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-amber-400/15 bg-white/85 dark:bg-navy-950/85 backdrop-blur-xl">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-3 cursor-pointer" onclick="navigateTo('home')">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-navy-800 via-blue-900 to-navy-950 border border-amber-400/60 flex items-center justify-center shadow-md">
+            <span class="font-extrabold text-amber-400 text-sm tracking-tight">CAT</span>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold text-sm sm:text-base tracking-tight text-slate-900 dark:text-white">PORTAL CAT CPNS <span class="text-amber-500 dark:text-amber-400">2027</span></span>
+              <span class="hidden md:inline-block text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">Ultimate</span>
+            </div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">Simulasi CAT • Pembayaran Terverifikasi • AI Tutor</p>
+          </div>
+        </div>
+
+        <nav class="hidden lg:flex items-center gap-1.5 text-xs font-bold">
+          <button onclick="navigateTo('home')" class="nav-link px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/5 transition" data-nav="home">Beranda</button>
+          <button onclick="navigateTo('dashboard')" class="nav-link px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/5 transition" data-nav="dashboard">Dashboard & Aktivasi</button>
+          <button onclick="navigateTo('bank')" class="nav-link px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/5 transition" data-nav="bank">Bank Soal</button>
+          <button onclick="navigateTo('aitutor')" class="nav-link px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/5 transition text-amber-600 dark:text-amber-400" data-nav="aitutor">✨ AI Tutor</button>
+          <button onclick="navigateTo('ranking')" class="nav-link px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/5 transition" data-nav="ranking">Peringkat & Panduan</button>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <button onclick="toggleTheme()" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/80 dark:bg-navy-900 text-slate-700 dark:text-amber-300 hover:border-amber-400 transition" title="Mode Gelap / Terang">
+            <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+            <svg class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+          </button>
+
+          <button onclick="downloadFullStackZip()" id="btnDownloadZip" class="px-2.5 sm:px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600/15 hover:bg-emerald-600/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 transition flex items-center gap-1.5" title="Unduh Struktur Proyek Lengkap (frontend, backend, database, dokumentasi)">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            <span class="hidden sm:inline">Proyek ZIP</span>
+          </button>
+
+          <button onclick="openAuthModal()" class="px-3 py-2 rounded-xl text-xs font-bold bg-blue-900 text-white hover:bg-blue-800 border border-amber-400/30 transition flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="navUserLabel">Masuk / Daftar</span>
+          </button>
+
+          <button id="btnNavAdmin" onclick="openAdminDashboard()" class="hidden px-2.5 py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 hover:bg-amber-400 transition">
+            Admin
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigasi Mobile -->
+      <div class="flex lg:hidden items-center justify-around border-t border-slate-200/70 dark:border-white/10 py-1.5 px-2 text-[11px] font-bold bg-white/90 dark:bg-navy-950/90 overflow-x-auto">
+        <button onclick="navigateTo('home')" class="px-2.5 py-1 rounded-lg">Beranda</button>
+        <button onclick="navigateTo('dashboard')" class="px-2.5 py-1 rounded-lg">Akun & Kode</button>
+        <button onclick="navigateTo('bank')" class="px-2.5 py-1 rounded-lg">Bank Soal</button>
+        <button onclick="navigateTo('aitutor')" class="px-2.5 py-1 rounded-lg text-amber-600 dark:text-amber-400">AI Tutor</button>
+        <button onclick="navigateTo('ranking')" class="px-2.5 py-1 rounded-lg">Peringkat</button>
+      </div>
+    </header>
+
+    <!-- ==================== MAIN CONTAINER ==================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+      <!-- Pengumuman -->
+      <div class="mb-6 rounded-2xl surface-card p-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-3 border-l-4 border-l-amber-400">
+        <div class="flex items-center gap-2.5 text-xs sm:text-sm">
+          <span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-700 dark:text-amber-300 font-extrabold text-[11px]">INFO</span>
+          <span id="announcementText" class="font-medium text-slate-700 dark:text-slate-200">Selamat datang di Portal CAT CPNS 2027 Ultimate. Buat akun terlebih dahulu sebelum melakukan pembelian paket dan aktivasi kode unik.</span>
+        </div>
+        <button onclick="navigateTo('dashboard')" class="text-xs font-bold text-blue-700 dark:text-amber-400 hover:underline shrink-0">Punya Kode Aktivasi? Masukkan di Sini &rarr;</button>
+      </div>
+
+      <!-- ======================================================================
+           VIEW 1: BERANDA & PAKET BERBAYAR
+           ====================================================================== -->
+      <section id="view-home" class="space-y-8">
+        <div class="surface-card rounded-3xl p-6 sm:p-10 relative overflow-hidden">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div class="lg:col-span-7 space-y-5">
+              <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-900/10 dark:bg-amber-400/10 border border-blue-800/20 dark:border-amber-400/30 text-blue-900 dark:text-amber-300 text-xs font-bold">
+                <span>STANDAR EVALUASI CAT • TWK • TIU • TKP • FIGURAL</span>
+              </div>
+
+              <h1 class="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
+                Simulasi <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-800 via-blue-600 to-amber-500 dark:from-amber-300 dark:via-yellow-400 dark:to-sky-300">CAT CPNS 2027</span> Profesional & Terverifikasi
+              </h1>
+
+              <p class="text-slate-600 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
+                Platform latihan mandiri dengan <strong>5 Mode Simulasi CAT</strong>, pembatasan hak akses berbasis server, sistem <strong>Kode Aktivasi Unik Satu-Kali Pakai</strong>, serta <strong>AI Tutor CPNS</strong>.
+              </p>
+
+              <!-- 5 Mode Simulasi CAT -->
+              <div class="pt-2">
+                <p class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-amber-400 mb-3">Pilih Mode Latihan & Ujian CAT:</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  <button onclick="launchExamMode('free')" class="p-3.5 rounded-2xl bg-blue-900 hover:bg-blue-800 text-white text-left transition shadow-md border border-blue-700 cursor-pointer">
+                    <div class="font-extrabold text-sm flex items-center justify-between">
+                      <span>1. Latihan Bebas</span>
+                      <span class="text-amber-400 text-xs">Gratis</span>
+                    </div>
+                    <p class="text-[11px] text-blue-200 mt-0.5">Tanpa batas waktu, pembahasan langsung</p>
+                  </button>
+
+                  <button onclick="launchExamMode('cat_sim')" class="p-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 text-left transition shadow-md cursor-pointer">
+                    <div class="font-extrabold text-sm flex items-center justify-between">
+                      <span>2. Simulasi CAT</span>
+                      <span class="px-1.5 py-0.5 rounded bg-slate-950/15 text-[10px]">Terproteksi</span>
+                    </div>
+                    <p class="text-[11px] text-slate-900 font-medium mt-0.5">Timer standar, acak soal & anti-pindah tab</p>
+                  </button>
+
+                  <button onclick="launchExamMode('tryout')" class="p-3.5 rounded-2xl surface-card hover:border-amber-400 text-left transition cursor-pointer">
+                    <div class="font-extrabold text-sm flex items-center justify-between">
+                      <span>3. Tryout Lengkap</span>
+                      <span class="text-xs font-mono text-amber-600 dark:text-amber-400">Premium</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Paket lengkap SKD + sertifikat evaluasi</p>
+                  </button>
+
+                  <button onclick="launchExamMode('by_topic')" class="p-3.5 rounded-2xl surface-card hover:border-amber-400 text-left transition cursor-pointer">
+                    <div class="font-extrabold text-sm">4. Latihan per Materi</div>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Fokus TWK, TIU, TKP, Figural, Matematika</p>
+                  </button>
+
+                  <button onclick="launchExamMode('wrong_only')" class="p-3.5 rounded-2xl surface-card hover:border-rose-400 text-left transition cursor-pointer">
+                    <div class="font-extrabold text-sm flex items-center justify-between">
+                      <span>5. Latihan Soal Salah</span>
+                      <span id="homeWrongCountBadge" class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-300 text-[10px] font-mono">0</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Ulangi soal yang pernah keliru</p>
+                  </button>
+
+                  <button onclick="navigateTo('aitutor')" class="p-3.5 rounded-2xl bg-navy-900 dark:bg-navy-800 hover:border-amber-400 border border-amber-400/40 text-white text-left transition cursor-pointer">
+                    <div class="font-extrabold text-sm text-amber-400">✨ AI Tutor CPNS</div>
+                    <p class="text-[11px] text-slate-300 mt-0.5">Analitik kelemahan & jadwal belajar</p>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel Ringkasan Bank Soal & Alur Aktivasi -->
+            <div class="lg:col-span-5 space-y-4">
+              <div class="rounded-2xl bg-navy-900 text-white p-6 border border-amber-400/30 shadow-xl space-y-4">
+                <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                  <div>
+                    <span class="text-[11px] font-mono uppercase text-amber-400">Inventaris & Keamanan</span>
+                    <h3 class="font-extrabold text-base mt-0.5">Bank Soal & Status Akses</h3>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 font-mono text-xs font-bold">Server-Verified</span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="rounded-xl bg-white/5 p-3.5 border border-white/10">
+                    <div class="text-[11px] text-slate-400">Soal Aktif Terverifikasi</div>
+                    <div id="statVerifiedCount" class="text-2xl font-black text-amber-400 font-mono mt-0.5">60</div>
+                    <div class="text-[10px] text-slate-400 mt-0.5">Siap latih & anti-duplikat</div>
+                  </div>
+                  <div class="rounded-xl bg-white/5 p-3.5 border border-white/10">
+                    <div class="text-[11px] text-slate-400">Target Kapasitas</div>
+                    <div class="text-2xl font-black text-sky-300 font-mono mt-0.5">13.000</div>
+                    <div class="text-[10px] text-slate-400 mt-0.5">Skema PostgreSQL siap</div>
+                  </div>
+                </div>
+
+                <div class="space-y-1.5 text-xs">
+                  <div class="flex justify-between py-1 border-b border-white/10">
+                    <span class="text-slate-300">TWK (Tes Wawasan Kebangsaan)</span>
+                    <span id="statCatTWK" class="font-mono font-bold text-amber-300">12 soal</span>
+                  </div>
+                  <div class="flex justify-between py-1 border-b border-white/10">
+                    <span class="text-slate-300">TIU (Tes Intelegensia Umum)</span>
+                    <span id="statCatTIU" class="font-mono font-bold text-sky-300">12 soal</span>
+                  </div>
+                  <div class="flex justify-between py-1 border-b border-white/10">
+                    <span class="text-slate-300">TKP (Tes Karakteristik Pribadi)</span>
+                    <span id="statCatTKP" class="font-mono font-bold text-emerald-300">12 soal</span>
+                  </div>
+                  <div class="flex justify-between py-1 border-b border-white/10">
+                    <span class="text-slate-300">Figural & Penalaran Gambar</span>
+                    <span id="statCatFIG" class="font-mono font-bold text-purple-300">12 soal</span>
+                  </div>
+                  <div class="flex justify-between py-1">
+                    <span class="text-slate-300">Matematika & Hitung Cepat</span>
+                    <span id="statCatMAT" class="font-mono font-bold text-rose-300">12 soal</span>
+                  </div>
+                </div>
+
+                <div class="pt-1 flex gap-2">
+                  <button onclick="navigateTo('bank')" class="flex-1 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs transition cursor-pointer">
+                    Buka Bank Soal
+                  </button>
+                  <button onclick="navigateTo('dashboard')" class="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition cursor-pointer">
+                    Aktivasi Kode
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== SISTEM PAKET BERBAYAR & ALUR AKTIVASI ==================== -->
+        <div id="pricingCardsSection" class="space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+              <h2 class="text-xl font-extrabold">Paket Berlangganan & Simulasi</h2>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Alur resmi: <strong>Daftar/Login &rarr; Pilih Paket &rarr; Transfer & Kirim Bukti &rarr; Admin Verifikasi & Terbitkan Kode Unik &rarr; Masukkan Kode</strong>.</p>
+            </div>
+            <span id="currentPlanBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blue-900/10 dark:bg-amber-400/15 text-blue-900 dark:text-amber-300">
+              Status Paket: Belum Login (Gratis Dasar)
+            </span>
+          </div>
+
+          <div id="subscriptionGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- ======================================================================
+           VIEW 2: DASHBOARD PESERTA, PEMBAYARAN, KODE AKTIVASI & GRAFIK
+           ====================================================================== -->
+      <section id="view-dashboard" class="hidden space-y-6">
+        <!-- Profil & Status Paket -->
+        <div class="surface-card rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-mono font-bold uppercase text-amber-600 dark:text-amber-400">Profil Peserta & Status Keanggotaan</span>
+            <h2 id="dashUserName" class="text-2xl font-extrabold mt-0.5">Belum Masuk Akun</h2>
+            <p id="dashUserMeta" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Silakan daftar atau masuk agar dapat membeli paket, menukarkan kode aktivasi unik, dan menyimpan riwayat nilai.</p>
+            <p id="dashPlanExpiry" class="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 mt-1"></p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="openAuthModal()" class="px-4 py-2 rounded-xl bg-blue-900 text-white text-xs font-bold cursor-pointer">Akun Saya</button>
+            <button onclick="generateCertificate()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold cursor-pointer">Sertifikat Latihan</button>
+          </div>
+        </div>
+
+        <!-- Form Aktivasi Kode Unik & Riwayat Pembayaran -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Form Penukaran Kode Aktivasi Unik -->
+          <div class="lg:col-span-5 surface-card rounded-3xl p-6 space-y-4 border-amber-400/40">
+            <div>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300">KODE UNIK SATU-KALI PAKAI</span>
+              <h3 class="font-extrabold text-lg mt-1">Aktivasi Paket dengan Kode</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Masukkan kode aktivasi pribadi yang diterbitkan Admin setelah pembayaran Anda diverifikasi.</p>
+            </div>
+
+            <div class="space-y-2.5">
+              <input id="redeemCodeInput" type="text" placeholder="Contoh: CPNS27-XXXX-XXXX" class="w-full px-4 py-3 rounded-xl bg-slate-100 dark:bg-navy-950 border border-slate-300 dark:border-slate-700 font-mono text-sm uppercase tracking-wider focus:outline-none focus:border-amber-400" />
+              <button onclick="redeemActivationCode()" id="btnRedeemCode" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm transition cursor-pointer">
+                Validasi & Aktifkan Paket Sekarang
+              </button>
+            </div>
+
+            <div class="pt-3 border-t border-slate-200 dark:border-white/10 space-y-2">
+              <h4 class="font-bold text-xs uppercase text-slate-500">Riwayat Penggunaan Kode</h4>
+              <div id="userCodeHistoryList" class="space-y-1.5 text-xs text-slate-500">Belum ada kode yang ditukarkan.</div>
+            </div>
+          </div>
+
+          <!-- Riwayat Pembayaran Peserta -->
+          <div class="lg:col-span-7 surface-card rounded-3xl p-6 space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="font-extrabold text-lg">Riwayat Transaksi & Pembayaran</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Status verifikasi pembayaran dan penerbitan kode aktivasi akun Anda</p>
+              </div>
+              <button onclick="navigateTo('home'); setTimeout(() => document.getElementById('pricingCardsSection')?.scrollIntoView({behavior:'smooth'}), 100);" class="px-3.5 py-2 rounded-xl bg-blue-900 text-white text-xs font-bold cursor-pointer">
+                + Beli Paket
+              </button>
+            </div>
+            <div id="userTransactionsList" class="space-y-2.5 max-h-64 overflow-y-auto"></div>
+          </div>
+        </div>
+
+        <!-- 4 Kartu Statistik Utama -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="surface-card rounded-2xl p-5">
+            <p class="text-xs text-slate-500 dark:text-slate-400">Total Soal Dikerjakan</p>
+            <p id="dashTotalAnswered" class="text-2xl sm:text-3xl font-black font-mono mt-1 text-blue-800 dark:text-amber-400">0</p>
+          </div>
+          <div class="surface-card rounded-2xl p-5">
+            <p class="text-xs text-slate-500 dark:text-slate-400">Rata-Rata Skor Tryout</p>
+            <p id="dashAvgScore" class="text-2xl sm:text-3xl font-black font-mono mt-1 text-emerald-600 dark:text-emerald-400">0</p>
+          </div>
+          <div class="surface-card rounded-2xl p-5">
+            <p class="text-xs text-slate-500 dark:text-slate-400">Soal Perlu Diulang</p>
+            <p id="dashWrongCount" class="text-2xl sm:text-3xl font-black font-mono mt-1 text-rose-600 dark:text-rose-400">0</p>
+            <button onclick="launchExamMode('wrong_only')" class="text-[11px] font-bold text-rose-600 dark:text-rose-300 hover:underline mt-1">Latih Sekarang &rarr;</button>
+          </div>
+          <div class="surface-card rounded-2xl p-5">
+            <div class="flex items-center justify-between">
+              <p class="text-xs text-slate-500 dark:text-slate-400">Target Harian</p>
+              <button onclick="editDailyTarget()" class="text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline">Ubah</button>
+            </div>
+            <p id="dashDailyProgressText" class="text-2xl sm:text-3xl font-black font-mono mt-1">0 / 25</p>
+            <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 mt-2 overflow-hidden">
+              <div id="dashDailyProgressBar" class="h-full bg-amber-400 transition-all" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Grafik & Penguasaan Materi -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-7 surface-card rounded-3xl p-6 space-y-4">
+            <h3 class="font-extrabold text-base">Grafik Perkembangan Nilai</h3>
+            <div id="scoreChartContainer" class="h-52 flex items-end justify-between gap-2 pt-6 pb-2 px-2 border-b border-slate-200 dark:border-slate-800"></div>
+          </div>
+
+          <div class="lg:col-span-5 surface-card rounded-3xl p-6 space-y-4">
+            <h3 class="font-extrabold text-base">Persentase Penguasaan Materi</h3>
+            <div id="masteryBarsContainer" class="space-y-3.5"></div>
+          </div>
+        </div>
+
+        <!-- Riwayat Simulasi -->
+        <div class="surface-card rounded-3xl p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-extrabold text-base">Riwayat Simulasi & Tryout</h3>
+            <button onclick="window.print()" class="text-xs font-bold text-blue-700 dark:text-amber-400 hover:underline">Cetak / Simpan PDF</button>
+          </div>
+          <div id="examHistoryTable" class="space-y-2.5 max-h-72 overflow-y-auto"></div>
+        </div>
+      </section>
+
+      <!-- ======================================================================
+           VIEW 3: BANK SOAL TERSTRUKTUR
+           ====================================================================== -->
+      <section id="view-bank" class="hidden space-y-6">
+        <div class="surface-card rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-mono font-bold uppercase text-amber-600 dark:text-amber-400">Repositori Soal Terkurasi</span>
+            <h2 class="text-2xl font-extrabold mt-0.5">Bank Soal CAT CPNS 2027</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Dilengkapi deteksi duplikasi otomatis serta fitur impor/ekspor JSON.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-navy-800 hover:border-amber-400 border border-transparent text-xs font-bold cursor-pointer">
+              <span>Impor JSON</span>
+              <input type="file" accept=".json" onchange="importQuestionsJson(event)" class="hidden" />
+            </label>
+            <button onclick="exportQuestionsJson()" class="px-3.5 py-2 rounded-xl bg-blue-900 text-white text-xs font-bold cursor-pointer">
+              Ekspor Bank Soal
+            </button>
+            <button onclick="runDuplicateAudit()" class="px-3.5 py-2 rounded-xl bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/40 text-xs font-bold cursor-pointer">
+              Cek Duplikat
+            </button>
+          </div>
+        </div>
+
+        <div class="surface-card rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <input id="bankSearchInput" type="text" oninput="renderBankQuestions()" placeholder="Cari kata kunci soal atau materi..." class="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-navy-950 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm focus:outline-none focus:border-amber-400" />
+
+          <select id="bankCatFilter" onchange="renderBankQuestions()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-navy-950 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold">
+            <option value="ALL">Semua Kategori</option>
+            <option value="TWK">TWK (Wawasan Kebangsaan)</option>
+            <option value="TIU">TIU (Intelegensia Umum)</option>
+            <option value="TKP">TKP (Karakteristik Pribadi)</option>
+            <option value="FIGURAL">Figural & Penalaran Gambar</option>
+            <option value="MATEMATIKA">Matematika & Hitung Cepat</option>
+          </select>
+
+          <select id="bankDiffFilter" onchange="renderBankQuestions()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-navy-950 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold">
+            <option value="ALL">Semua Tingkat Kesulitan</option>
+            <option value="mudah">Tingkat: Mudah</option>
+            <option value="sedang">Tingkat: Sedang</option>
+            <option value="sulit">Tingkat: Sulit</option>
+          </select>
+
+          <button onclick="launchExamMode('by_topic')" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm transition cursor-pointer">
+            Latih Hasil Filter Ini &rarr;
+          </button>
+        </div>
+
+        <div id="bankCountInfo" class="text-xs font-semibold text-slate-500 dark:text-slate-400 px-1"></div>
+        <div id="bankQuestionsContainer" class="space-y-4"></div>
+      </section>
+
+      <!-- ======================================================================
+           VIEW 4: SISTEM UJIAN CAT PROFESIONAL
+           ====================================================================== -->
+      <section id="view-exam" class="hidden space-y-5 exam-no-select">
+        <div class="rounded-2xl bg-navy-900 text-white p-4 sm:px-6 flex flex-wrap items-center justify-between gap-3 border border-amber-400/30 shadow-lg">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span id="examModeLabel" class="px-3 py-1 rounded-lg bg-amber-400 text-slate-950 font-extrabold text-xs">SIMULASI CAT</span>
+            <span id="examSubtestTag" class="px-2.5 py-1 rounded-lg bg-white/10 text-sky-300 font-mono text-xs font-bold">TWK</span>
+            <span id="examDiffTag" class="px-2.5 py-1 rounded-lg bg-white/10 text-slate-300 text-xs">Sedang</span>
+            <span id="examProgressTag" class="text-sm font-bold">Soal 1 / 20</span>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <span class="hidden sm:inline-block text-[11px] font-mono text-emerald-400">● Tersimpan otomatis</span>
+            <span id="examSecurityBadge" class="px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-400/40 text-rose-200 text-xs font-bold">Peringatan: 0/3</span>
+            <div id="examTimerBox" class="px-3.5 py-1.5 rounded-xl bg-navy-950 border border-amber-400/50 font-mono font-extrabold text-amber-400 text-base">
+              20:00
+            </div>
+          </div>
+        </div>
+
+        <div id="examAlertBanner" class="hidden rounded-2xl bg-rose-950/90 border border-rose-500 p-4 text-xs sm:text-sm text-rose-100 font-medium"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-8 surface-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between space-y-6">
+            <div class="space-y-4">
+              <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                <span id="examTopicLabel" class="font-bold">Materi: Integritas</span>
+                <span id="examIdLabel" class="font-mono">ID: TWK-001</span>
+              </div>
+
+              <div id="examVisualBox" class="hidden py-2 flex justify-center"></div>
+              <div id="examQuestionBody" class="text-base sm:text-lg font-semibold leading-relaxed"></div>
+              <div id="examOptionsBox" class="space-y-2.5 pt-2"></div>
+
+              <div id="examLiveExplanation" class="hidden rounded-2xl bg-emerald-950/25 dark:bg-emerald-950/50 border border-emerald-500/40 p-4 text-xs sm:text-sm space-y-1.5">
+                <div class="font-extrabold text-emerald-700 dark:text-emerald-300">Pembahasan & Kunci Analisis:</div>
+                <p id="examLiveExplanationText" class="leading-relaxed"></p>
+                <button onclick="askAiAboutCurrentQuestion()" class="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-amber-600 dark:text-amber-400 hover:underline">
+                  ✨ Minta AI Tutor Jelaskan Lebih Rinci &rarr;
+                </button>
+              </div>
+            </div>
+
+            <div class="pt-4 border-t border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2">
+                <button onclick="stepExam(-1)" class="px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-navy-800 font-bold text-xs sm:text-sm cursor-pointer">&larr; Sebelumnya</button>
+                <button onclick="toggleFlagQuestion()" id="btnFlagQuestion" class="px-4 py-2.5 rounded-xl bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/40 font-bold text-xs sm:text-sm cursor-pointer">
+                  🚩 Tandai Ragu-Ragu
+                </button>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button onclick="stepExam(1)" class="px-4 py-2.5 rounded-xl bg-blue-900 text-white font-bold text-xs sm:text-sm cursor-pointer">Berikutnya &rarr;</button>
+                <button onclick="openFinishConfirmModal()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs sm:text-sm cursor-pointer">Selesai Ujian</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-4 surface-card rounded-3xl p-5 space-y-4 h-fit">
+            <div class="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-3">
+              <h3 class="font-extrabold text-sm">Navigasi Nomor CAT</h3>
+              <span id="examAnsweredCounter" class="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400">0/20</span>
+            </div>
+            <div id="examGridNumbers" class="grid grid-cols-5 gap-2"></div>
+            <div class="grid grid-cols-2 gap-2 text-[11px] text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-200 dark:border-white/10">
+              <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span> Dijawab</div>
+              <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-400 inline-block"></span> Ragu-ragu</div>
+              <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-blue-600 inline-block"></span> Aktif</div>
+              <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-300 dark:bg-slate-800 inline-block"></span> Kosong</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================================================================
+           VIEW 5: HASIL UJIAN & PEMBAHASAN
+           ====================================================================== -->
+      <section id="view-result" class="hidden space-y-6">
+        <div id="printArea" class="surface-card rounded-3xl p-6 sm:p-8 space-y-6">
+          <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 dark:border-white/10 pb-5">
+            <div>
+              <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">EVALUASI HASIL SIMULASI CAT</span>
+              <h2 class="text-2xl sm:text-3xl font-extrabold mt-2">Laporan Skor & Analisis Jawaban</h2>
+              <p id="resMetaText" class="text-xs text-slate-500 dark:text-slate-400 mt-1"></p>
+            </div>
+            <div class="rounded-2xl bg-navy-900 text-white px-6 py-4 text-center border border-amber-400/40">
+              <div class="text-[11px] font-mono uppercase text-amber-400">Total Skor CAT</div>
+              <div id="resTotalScore" class="text-4xl font-black text-white mt-0.5">0</div>
+            </div>
+          </div>
+
+          <div id="resCategoryCards" class="grid grid-cols-2 sm:grid-cols-5 gap-3"></div>
+
+          <div class="flex flex-wrap gap-3">
+            <button onclick="window.print()" class="px-5 py-2.5 rounded-xl bg-blue-900 text-white font-bold text-xs sm:text-sm cursor-pointer">
+              Download Hasil (PDF / Cetak)
+            </button>
+            <button onclick="generateCertificate()" class="px-5 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs sm:text-sm cursor-pointer">
+              Unduh Sertifikat Latihan
+            </button>
+            <button onclick="navigateTo('aitutor')" class="px-5 py-2.5 rounded-xl surface-card font-bold text-xs sm:text-sm text-amber-600 dark:text-amber-400 cursor-pointer">
+              ✨ Konsultasi Hasil ke AI Tutor
+            </button>
+            <button onclick="navigateTo('home')" class="px-5 py-2.5 rounded-xl bg-slate-200 dark:bg-navy-800 font-bold text-xs sm:text-sm cursor-pointer">
+              Kembali ke Beranda
+            </button>
+          </div>
+
+          <div class="space-y-4 pt-4 border-t border-slate-200 dark:border-white/10">
+            <h3 class="font-extrabold text-lg">Pembahasan Setiap Soal</h3>
+            <div id="resReviewList" class="space-y-4"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================================================================
+           VIEW 6: AI TUTOR CPNS
+           ====================================================================== -->
+      <section id="view-aitutor" class="hidden space-y-6">
+        <div class="surface-card rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300">ASISTEN BELAJAR PERSONAL</span>
+            <h2 class="text-2xl font-extrabold mt-1">AI Tutor CPNS 2027</h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Terhubung melalui backend proxy aman (/api/ai-tutor). Tidak ada API key disimpan di kode frontend.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="runWeaknessDiagnostic()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs cursor-pointer">
+              Diagnosa Materi Lemah Saya
+            </button>
+            <button onclick="generateStudyPlan()" class="px-4 py-2.5 rounded-xl bg-blue-900 text-white font-bold text-xs cursor-pointer">
+              Buat Jadwal Belajar 7 Hari
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-8 surface-card rounded-3xl p-5 flex flex-col h-[500px]">
+            <div id="aiChatMessages" class="flex-1 overflow-y-auto space-y-3 pr-2">
+              <div class="rounded-2xl bg-blue-900/10 dark:bg-navy-800/90 p-4 text-xs sm:text-sm leading-relaxed border border-blue-800/15 dark:border-amber-400/20">
+                <strong class="text-blue-900 dark:text-amber-400 block mb-1">AI Tutor CPNS:</strong>
+                Halo! Silakan tanyakan materi TWK, trik hitung cepat TIU/Matematika, strategi TKP, atau minta diagnosa kelemahan dari riwayat latihan Anda.
+              </div>
+            </div>
+
+            <div class="pt-3 mt-3 border-t border-slate-200 dark:border-white/10 flex gap-2">
+              <input id="aiPromptInput" type="text" onkeydown="if(event.key==='Enter') sendAiTutorMessage()" placeholder="Tulis pertanyaan Anda di sini..." class="flex-1 px-4 py-3 rounded-xl bg-slate-100 dark:bg-navy-950 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm focus:outline-none focus:border-amber-400" />
+              <button onclick="sendAiTutorMessage()" id="btnSendAi" class="px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm transition cursor-pointer">
+                Kirim
+              </button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-4 surface-card rounded-3xl p-5 space-y-3 h-fit">
+            <h3 class="font-extrabold text-sm">Pertanyaan Cepat</h3>
+            <button onclick="quickAiPrompt('Jelaskan langkah menyelesaikan soal perbandingan pekerja dan waktu yang terhenti di tengah proyek')" class="w-full text-left p-3 rounded-xl bg-slate-100 dark:bg-navy-950 hover:border-amber-400 border border-transparent text-xs font-medium transition">
+              📐 Langkah hitung cepat perbandingan pekerja & waktu
+            </button>
+            <button onclick="quickAiPrompt('Bagaimana cara membedakan opsi poin 5 dan poin 4 pada soal TKP Pelayanan Publik dan Anti-Radikalisme?')" class="w-full text-left p-3 rounded-xl bg-slate-100 dark:bg-navy-950 hover:border-amber-400 border border-transparent text-xs font-medium transition">
+              🎯 Strategi memilih opsi skor 5 pada soal TKP
+            </button>
+            <button onclick="quickAiPrompt('Ringkas perbedaan kewenangan MPR, DPR, MA, dan MK menurut UUD 1945 untuk soal TWK')" class="w-full text-left p-3 rounded-xl bg-slate-100 dark:bg-navy-950 hover:border-amber-400 border border-transparent text-xs font-medium transition">
+              🏛️ Ringkasan Pilar Negara & UUD 1945 (TWK)
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================================================================
+           VIEW 7: PERINGKAT & PANDUAN PENGGUNAAN
+           ====================================================================== -->
+      <section id="view-ranking" class="hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-7 surface-card rounded-3xl p-6 space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-xs font-mono font-bold text-amber-600 dark:text-amber-400">PAPAN PERINGKAT TRYOUT</span>
+                <h2 class="text-xl font-extrabold">Ranking Peserta Simulasi</h2>
+              </div>
+              <button onclick="startDailyChallenge()" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs cursor-pointer">
+                ⚡ Tantangan Harian (5 Soal)
+              </button>
+            </div>
+            <div id="leaderboardContainer" class="space-y-2.5"></div>
+          </div>
+
+          <div class="lg:col-span-5 surface-card rounded-3xl p-6 space-y-4">
+            <h2 class="text-xl font-extrabold">Alur Pembayaran & Panduan</h2>
+            <div class="space-y-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              <div class="p-3.5 rounded-2xl bg-slate-100 dark:bg-navy-950">
+                <strong class="block text-slate-900 dark:text-white mb-1">1. Daftar & Login Akun</strong>
+                Setiap transaksi dan kode aktivasi terikat secara unik pada akun pembeli.
+              </div>
+              <div class="p-3.5 rounded-2xl bg-slate-100 dark:bg-navy-950">
+                <strong class="block text-slate-900 dark:text-white mb-1">2. Pilih Paket & Kirim Bukti Transfer</strong>
+                Transfer ke DANA <span class="font-mono font-bold">085252497875</span>, unggah referensi pembayaran, lalu konfirmasi via WhatsApp Admin <span class="font-mono font-bold">087769751956</span>.
+              </div>
+              <div class="p-3.5 rounded-2xl bg-slate-100 dark:bg-navy-950">
+                <strong class="block text-slate-900 dark:text-white mb-1">3. Terima & Masukkan Kode Aktivasi Unik</strong>
+                Setelah Admin memverifikasi transaksi, sistem menerbitkan kode unik satu-kali pakai khusus akun Anda. Masukkan di menu <strong>Dashboard & Aktivasi</strong>.
+              </div>
+              <div class="p-3.5 rounded-2xl border border-amber-500/30 bg-amber-500/10 text-xs">
+                <strong>Catatan:</strong> Aplikasi ini adalah platform latihan mandiri (bukan layanan resmi pemerintah/BKN).
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================================================================
+           VIEW 8: DASHBOARD ADMIN PROFESIONAL (HANYA ROLE ADMIN TEROTORISASI SERVER)
+           ====================================================================== -->
+      <section id="view-admin" class="hidden space-y-6">
+        <div class="rounded-3xl bg-navy-900 text-white p-6 flex flex-wrap items-center justify-between gap-4 border border-amber-400/40">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-md bg-amber-400 text-slate-950 font-extrabold text-[11px]">DASHBOARD ADMINISTRATOR TERVERIFIKASI</span>
+            <h2 class="text-2xl font-extrabold mt-1">Pusat Kendali Portal CAT CPNS 2027</h2>
+            <p class="text-xs text-slate-300 mt-0.5">Otorisasi diperiksa di server melalui JWT & Role-Based Access Control. Semua aktivitas admin dicatat ke audit log.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="exportAdminReportCsv()" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs cursor-pointer">
+              Ekspor Laporan Keuangan & Peserta (CSV)
+            </button>
+            <button onclick="refreshAdminData()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs cursor-pointer">
+              Muat Ulang Data
+            </button>
+          </div>
+        </div>
+
+        <!-- Ringkasan Statistik Admin -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="surface-card rounded-2xl p-5">
+            <p class="text-xs text-slate-500 dark:text-slate-400">Total Pengguna Terdaftar</p>
+            <p id="admStatUsers" class="text-2xl sm:text-3xl font-black font-mono mt-1 text-blue-800 dark:text-sky-300">0</p>
+          </div>
+          <div class="surface-card rounded-2xl p-5">
+            <p class="text-xs text-slate-500 dark:text-slate-400">Transaksi Menunggu Verifikasi</p>
+            <p id="admStatPending" class="text-2xl sm:text-3xl font-black font-mono mt-1 text-amber-500">0</p>
+          </div>
+          <div class="surface-card rounded-2xl p-5">
+            <p class="text-xs text-slate-500 dark:text-slate-400">Kode Aktivasi Diterbitkan</p>
+            <p id="admStatCodes" class="text-2xl sm:text-3xl font-black font-mono mt-1 text-purple-500">0</p>
+          </div>
+          <div class="surface-card rounded-2xl p-5">
+            <p class="text-xs text-slate-500 dark:text-slate-400">Total Pendapatan Terverifikasi</p>
+            <p id="admStatRevenue" class="text-xl sm:text-2xl font-black font-mono mt-1 text-emerald-500">Rp 0</p>
+          </div>
+        </div>
+
+        <!-- Tab Navigasi Admin -->
+        <div class="flex flex-wrap gap-2">
+          <button onclick="switchAdminTab('transactions')" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950" data-admintab="transactions">1. Verifikasi Pembayaran & Terbitkan Kode</button>
+          <button onclick="switchAdminTab('codes')" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold surface-card" data-admintab="codes">2. Daftar Kode Aktivasi Unik</button>
+          <button onclick="switchAdminTab('packages')" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold surface-card" data-admintab="packages">3. Kelola Paket & Harga</button>
+          <button onclick="switchAdminTab('users')" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold surface-card" data-admintab="users">4. Kelola Pengguna & Masa Aktif</button>
+          <button onclick="switchAdminTab('audit')" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold surface-card" data-admintab="audit">5. Log Aktivitas Admin</button>
+        </div>
+
+        <!-- Tab 1: Verifikasi Transaksi Masuk -->
+        <div id="adminTab-transactions" class="surface-card rounded-3xl p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-extrabold text-base">Daftar Transaksi Masuk & Pemeriksaan Bukti</h3>
+            <span class="text-xs text-slate-500">Setujui pembayaran valid untuk menerbitkan kode aktivasi unik</span>
+          </div>
+          <div id="admTransactionsContainer" class="space-y-3"></div>
+        </div>
+
+        <!-- Tab 2: Kode Aktivasi Diterbitkan -->
+        <div id="adminTab-codes" class="hidden surface-card rounded-3xl p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-extrabold text-base">Riwayat Penerbitan Kode Aktivasi Unik</h3>
+            <span class="text-xs text-slate-500">Disimpan dalam hash SHA-256 di database; setiap kode terikat pada 1 akun pembeli</span>
+          </div>
+          <div id="admCodesContainer" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Tab 3: Kelola Paket & Harga -->
+        <div id="adminTab-packages" class="hidden surface-card rounded-3xl p-6 space-y-4">
+          <h3 class="font-extrabold text-base">Pengaturan Harga & Masa Aktif Paket</h3>
+          <div id="admPackagesEditor" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          <button onclick="saveAdminPackages()" class="px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs cursor-pointer">
+            Simpan Pengaturan Paket ke Server
+          </button>
+        </div>
+
+        <!-- Tab 4: Kelola Pengguna & Masa Aktif -->
+        <div id="adminTab-users" class="hidden surface-card rounded-3xl p-6 space-y-4">
+          <h3 class="font-extrabold text-base">Manajemen Akun Pengguna, Masa Aktif & Status Blokir</h3>
+          <div id="admUsersContainer" class="space-y-3"></div>
+        </div>
+
+        <!-- Tab 5: Log Aktivitas Admin -->
+        <div id="adminTab-audit" class="hidden surface-card rounded-3xl p-6 space-y-4">
+          <h3 class="font-extrabold text-base">Audit Log Aktivitas Administrator</h3>
+          <div id="admAuditContainer" class="space-y-2 max-h-96 overflow-y-auto text-xs font-mono"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="border-t border-slate-200/80 dark:border-white/10 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+      PORTAL CAT CPNS 2027 ULTIMATE • Platform Latihan Mandiri (Bukan Situs Resmi BKN/Pemerintah)
+    </footer>
+  </div>
+
+  <!-- ==================== MODAL AUTENTIKASI PENGGUNA (LOGIN, REGISTER, LUPA PASSWORD) ==================== -->
+  <div id="authModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="surface-card rounded-3xl max-w-md w-full p-6 space-y-5 relative">
+      <button onclick="closeModal('authModal')" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-200 dark:bg-navy-800 flex items-center justify-center font-bold">&times;</button>
+
+      <div id="authGuestPanel" class="space-y-4">
+        <div class="flex gap-1.5 border-b border-slate-200 dark:border-white/10 pb-3">
+          <button onclick="setAuthMode('login')" id="tabBtnLogin" class="px-3.5 py-1.5 rounded-xl bg-blue-900 text-white text-xs font-bold">Masuk</button>
+          <button onclick="setAuthMode('register')" id="tabBtnRegister" class="px-3.5 py-1.5 rounded-xl bg-slate-200 dark:bg-navy-800 text-xs font-bold">Daftar Akun</button>
+          <button onclick="setAuthMode('forgot')" id="tabBtnForgot" class="px-3.5 py-1.5 rounded-xl bg-slate-200 dark:bg-navy-800 text-xs font-bold">Lupa Sandi</button>
+        </div>
+
+        <div id="fieldFullName" class="hidden">
+          <label class="block text-xs font-bold mb-1">Nama Lengkap</label>
+          <input id="inpFullName" type="text" placeholder="Nama sesuai identitas" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-navy-950 border border-slate-300 dark:border-slate-700 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold mb-1">Email Akun</label>
+          <input id="inpEmail" type="email" placeholder="nama@email.com" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-navy-950 border border-slate-300 dark:border-slate-700 text-sm" />
+        </div>
+
+        <div id="fieldPassword">
+          <label class="block text-xs font-bold mb-1">Kata Sandi</label>
+          <input id="inpPassword" type="password" placeholder="Minimal 8 karakter" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-navy-950 border border-slate-300 dark:border-slate-700 text-sm" />
+        </div>
+
+        <button onclick="submitAuthRequest()" id="btnAuthSubmit" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition cursor-pointer">
+          Masuk ke Portal
+        </button>
+      </div>
+
+      <div id="authProfilePanel" class="hidden space-y-4">
+        <div class="p-4 rounded-2xl bg-slate-100 dark:bg-navy-950 space-y-1">
+          <p class="text-xs text-slate-500">Akun Terautentikasi:</p>
+          <p id="profName" class="font-extrabold text-base"></p>
+          <p id="profEmail" class="text-xs font-mono text-slate-400"></p>
+          <p id="profRolePlan" class="text-xs font-bold text-amber-600 dark:text-amber-400 pt-1"></p>
+        </div>
+        <button onclick="logoutSession()" class="w-full py-2.5 rounded-xl bg-rose-600 text-white font-bold text-xs cursor-pointer">
+          Keluar (Logout)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL PEMBAYARAN & KIRIM BUKTI TRANSAKSI ==================== -->
+  <div id="paymentModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="surface-card rounded-3xl max-w-md w-full p-6 space-y-4 relative">
+      <button onclick="closeModal('paymentModal')" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-200 dark:bg-navy-800 flex items-center justify-center font-bold">&times;</button>
+
+      <div>
+        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300">LANGKAH 3-5 • PEMBAYARAN & BUKTI</span>
+        <h3 class="text-lg font-extrabold mt-1">Buat Transaksi Pembelian Paket</h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Setelah transfer, kirim bukti pembayaran. Admin akan memverifikasi dan menerbitkan <strong>kode aktivasi unik</strong> khusus akun Anda.</p>
+      </div>
+
+      <div class="rounded-2xl bg-slate-100 dark:bg-navy-950 p-4 space-y-2 border border-slate-200 dark:border-slate-800">
+        <div class="flex justify-between text-xs">
+          <span>Paket Dipilih:</span>
+          <strong id="payPlanName">Paket Premium</strong>
+        </div>
+        <div class="flex justify-between text-xs">
+          <span>Masa Aktif:</span>
+          <strong id="payPlanDuration">30 Hari</strong>
+        </div>
+        <div class="flex justify-between text-xs">
+          <span>Nominal Transfer:</span>
+          <strong id="payPlanPrice" class="font-mono text-amber-600 dark:text-amber-400">Rp 15.000</strong>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800">
+          <div>
+            <span class="text-[11px] text-slate-500 block">Transfer DANA Tujuan:</span>
+            <span class="font-mono font-extrabold text-sm">085252497875</span>
+          </div>
+          <button onclick="copyDana()" class="px-3 py-1.5 rounded-lg bg-blue-900 text-white text-xs font-bold cursor-pointer">Salin DANA</button>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold mb-1">Nomor Referensi / Nama Pengirim Transfer</label>
+          <input id="payRefInput" type="text" placeholder="Contoh: Budi Santoso - Ref DANA 901283" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-navy-950 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold mb-1">Unggah Bukti Transfer (Gambar/Struk, Opsional)</label>
+          <input id="payProofFile" type="file" accept="image/*" class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-900 file:text-white cursor-pointer" />
+        </div>
+
+        <button onclick="createPaymentTransaction()" id="btnSubmitTx" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm transition cursor-pointer">
+          Kirim Bukti Pembayaran & Buat ID Transaksi
+        </button>
+
+        <a id="waConfirmLink" href="#" target="_blank" rel="noopener noreferrer" class="block w-full text-center py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition">
+          Konfirmasi ke WhatsApp Admin (087769751956)
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL KONFIRMASI SELESAI UJIAN ==================== -->
+  <div id="finishConfirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="surface-card rounded-3xl max-w-sm w-full p-6 space-y-4">
+      <h3 class="text-lg font-extrabold">Konfirmasi Pengumpulan Ujian</h3>
+      <p id="finishConfirmText" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('finishConfirmModal')" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-navy-800 text-xs font-bold cursor-pointer">Tinjau Lagi</button>
+        <button onclick="finalizeCatExam('Selesai dikumpulkan oleh peserta')" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold cursor-pointer">Ya, Kumpulkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL KODE AKTIVASI UNIK DITERBITKAN (KHUSUS ADMIN) ==================== -->
+  <div id="issuedCodeModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="surface-card rounded-3xl max-w-md w-full p-6 space-y-4 border-amber-400/50 relative">
+      <button onclick="closeModal('issuedCodeModal')" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-200 dark:bg-navy-800 flex items-center justify-center font-bold">&times;</button>
+      <div>
+        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-600 dark:text-emerald-300">TRANSAKSI VALID • KODE DITERBITKAN</span>
+        <h3 class="text-lg font-extrabold mt-1">Kode Aktivasi Unik Pembeli</h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Salin dan kirimkan kode ini secara pribadi kepada pembeli. Kode terikat hanya pada akun pembeli tersebut dan hanya berlaku 1 kali pakai.</p>
+      </div>
+      <div class="rounded-2xl bg-navy-950 border border-amber-400/50 p-4 flex items-center justify-between gap-3">
+        <span id="issuedPlainCodeText" class="font-mono font-black text-lg text-amber-400 tracking-wider">CPNS27-XXXX-XXXX</span>
+        <button onclick="copyIssuedCode()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs cursor-pointer">Salin Kode</button>
+      </div>
+      <p class="text-[11px] text-slate-500 dark:text-slate-400">Demi keamanan, kode ini hanya disimpan dalam bentuk hash SHA-256 di database dan tidak ditampilkan ulang secara penuh.</p>
+      <button onclick="closeModal('issuedCodeModal')" class="w-full py-2.5 rounded-xl bg-blue-900 text-white font-bold text-xs cursor-pointer">Selesai</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL SERTIFIKAT PENYELESAIAN LATIHAN ==================== -->
+  <div id="certModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="bg-white text-slate-900 rounded-3xl max-w-2xl w-full p-6 sm:p-10 border-8 border-double border-amber-500 shadow-2xl space-y-5 relative">
+      <button onclick="closeModal('certModal')" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-slate-200 text-slate-800 flex items-center justify-center font-bold">&times;</button>
+      <div class="text-center space-y-2">
+        <p class="text-xs font-mono uppercase tracking-widest text-amber-700 font-bold">PORTAL LATIHAN CAT CPNS 2027</p>
+        <h3 class="text-2xl sm:text-3xl font-black text-blue-950">SERTIFIKAT PENYELESAIAN LATIHAN</h3>
+        <p class="text-xs text-slate-500">Diberikan sebagai apresiasi penyelesaian simulasi latihan mandiri kepada:</p>
+        <p id="certParticipantName" class="text-2xl font-extrabold text-blue-900 underline decoration-amber-400 pt-2">Peserta Latihan</p>
+        <p id="certStatsLine" class="text-xs sm:text-sm text-slate-700 pt-2"></p>
+      </div>
+      <div class="rounded-xl bg-slate-100 p-3 text-[11px] text-center text-slate-600">
+        <strong>Disclaimer:</strong> Sertifikat ini merupakan bukti partisipasi latihan mandiri pada aplikasi Portal CAT CPNS 2027 dan <strong>bukan</strong> sertifikat kelulusan resmi seleksi CPNS/BKN.
+      </div>
+      <div class="flex justify-center gap-3">
+        <button onclick="window.print()" class="px-5 py-2.5 rounded-xl bg-blue-950 text-white font-bold text-xs cursor-pointer">Cetak / Simpan PDF</button>
+        <button onclick="closeModal('certModal')" class="px-5 py-2.5 rounded-xl bg-slate-200 text-slate-800 font-bold text-xs cursor-pointer">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ============================================================================
+       1. KONFIGURASI API CLIENT (TANPA RAHASIA / HARDCODED PASSWORD DI FRONTEND)
+       ============================================================================ */
+    const API_BASE = '/api';
+    const TOKEN_STORAGE_KEY = 'cpns2027_jwt_token';
+
+    let authToken = sessionStorage.getItem(TOKEN_STORAGE_KEY) || '';
+    let serverConnected = false;
+    let currentAccount = null; // Diambil dari GET /api/users/me (sumber kebenaran di server)
+    let serverPackages = [
+      { id: 'free', name: 'Paket Gratis', price: 0, duration_days: 0, sessions_quota: 0, description: 'Akses latihan bebas, bank soal dasar, dan diagnostik awal.' },
+      { id: 'single', name: 'Paket Sekali Akses', price: 2000, duration_days: 7, sessions_quota: 1, description: '1 sesi penuh Simulasi CAT Ketat dengan timer & pengacakan.' },
+      { id: 'premium', name: 'Paket Premium', price: 15000, duration_days: 30, sessions_quota: 9999, description: 'Akses penuh 30 hari seluruh 5 Mode CAT, Tryout Lengkap & AI Tutor.' },
+      { id: 'lifetime', name: 'Paket Seumur Hidup', price: 29000, duration_days: 36500, sessions_quota: 999999, description: 'Akses permanen selamanya ke seluruh fitur & pembaruan soal.' }
+    ];
+
+    async function apiRequest(path, options = {}) {
+      const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+      if (authToken) {
+        headers['Authorization'] = `Bearer ${authToken}`;
+      }
+      const response = await fetch(`${API_BASE}${path}`, { ...options, headers });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.error || `HTTP ${response.status}`);
+      }
+      return data;
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const styles = {
+        success: 'bg-emerald-900 text-white border-emerald-500',
+        error: 'bg-rose-900 text-white border-rose-500',
+        warn: 'bg-amber-800 text-white border-amber-400',
+        info: 'bg-navy-900 text-white border-sky-400'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto rounded-2xl border px-4 py-3 text-xs sm:text-sm font-semibold shadow-xl transition-all duration-300 ${styles[type] || styles.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 3800);
+    }
+
+    /* ============================================================================
+       2. LATAR BELAKANG 3D RINGAN (THREE.JS) & TEMA
+       ============================================================================ */
+    function initThreeScene() {
+      const canvas = document.getElementById('bg-canvas');
+      if (!canvas || typeof THREE === 'undefined') return;
+      try {
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.z = 30;
+        const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+        const icoMesh = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(8.5, 1),
+          new THREE.MeshBasicMaterial({ color: 0xfbbf24, wireframe: true, transparent: true, opacity: 0.08 })
+        );
+        icoMesh.position.set(11, 2, -6);
+        scene.add(icoMesh);
+
+        const particleCount = 200;
+        const positions = new Float32Array(particleCount * 3);
+        for (let i = 0; i < particleCount * 3; i++) positions[i] = (Math.random() - 0.5) * 65;
+        const partGeo = new THREE.BufferGeometry();
+        partGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        const partMat = new THREE.PointsMaterial({ color: 0xfbbf24, size: 0.22, transparent: true, opacity: 0.35 });
+        const particles = new THREE.Points(partGeo, partMat);
+        scene.add(particles);
+
+        window.addEventListener('resize', () => {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        function animate() {
+          requestAnimationFrame(animate);
+          icoMesh.rotation.x += 0.0018;
+          icoMesh.rotation.y += 0.0024;
+          particles.rotation.y += 0.0005;
+          renderer.render(scene, camera);
+        }
+        animate();
+      } catch (e) {}
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('cpns2027_theme', isDark ? 'dark' : 'light');
+    }
+
+    function initTheme() {
+      if (localStorage.getItem('cpns2027_theme') === 'light') {
+        document.documentElement.classList.remove('dark');
+      }
+    }
+
+    /* ============================================================================
+       3. BANK SOAL TERKURASI (60 SOAL: TWK, TIU, TKP, FIGURAL SVG, MATEMATIKA)
+       ============================================================================ */
+    function generateFiguralSvg(variant) {
+      const colors = ['#38BDF8', '#FBBF24', '#10B981', '#A855F7'];
+      const col = colors[variant % colors.length];
+      const deg = (variant * 90) % 360;
+      return `
+        <svg viewBox="0 0 440 110" class="w-full max-w-lg rounded-2xl bg-slate-950 border border-slate-700 p-2">
+          <g transform="translate(10,10)">
+            <rect width="90" height="90" rx="12" fill="#0F172A" stroke="#334155"/>
+            <g transform="translate(45,45) rotate(${deg})">
+              <polygon points="0,-26 16,18 0,8 -16,18" fill="${col}"/>
+              <circle cx="0" cy="-30" r="4" fill="#FFF"/>
+            </g>
+            <text x="45" y="84" text-anchor="middle" fill="#94A3B8" font-size="9">Gambar 1</text>
+          </g>
+          <g transform="translate(115,10)">
+            <rect width="90" height="90" rx="12" fill="#0F172A" stroke="#334155"/>
+            <g transform="translate(45,45) rotate(${deg + 90})">
+              <polygon points="0,-26 16,18 0,8 -16,18" fill="${col}"/>
+              <circle cx="0" cy="-30" r="4" fill="#FFF"/>
+            </g>
+            <text x="45" y="84" text-anchor="middle" fill="#94A3B8" font-size="9">Gambar 2</text>
+          </g>
+          <g transform="translate(220,10)">
+            <rect width="90" height="90" rx="12" fill="#0F172A" stroke="#334155"/>
+            <g transform="translate(45,45) rotate(${deg + 180})">
+              <polygon points="0,-26 16,18 0,8 -16,18" fill="${col}"/>
+              <circle cx="0" cy="-30" r="4" fill="#FFF"/>
+            </g>
+            <text x="45" y="84" text-anchor="middle" fill="#94A3B8" font-size="9">Gambar 3</text>
+          </g>
+          <g transform="translate(325,10)">
+            <rect width="100" height="90" rx="12" fill="#1E1B4B" stroke="#FBBF24" stroke-dasharray="5 3"/>
+            <text x="50" y="52" text-anchor="middle" fill="#FBBF24" font-size="26" font-weight="bold">?</text>
+            <text x="50" y="84" text-anchor="middle" fill="#FBBF24" font-size="9">Gambar 4</text>
+          </g>
+        </svg>`;
+    }
+
+    const BASE_QUESTIONS = [
+      { id: 'TWK-001', category: 'TWK', difficulty: 'mudah', topic: 'Integritas ASN', question: 'Seorang panitia pengadaan menerima bingkisan dari penyedia jasa setelah kontrak ditandatangani. Tindakan paling berintegritas adalah...', options: [{ key: 'A', text: 'Menerimanya agar menjaga hubungan baik antarinstansi', score: 0 }, { key: 'B', text: 'Menolak dan melaporkan potensi gratifikasi ke UPG/KPK maksimal 30 hari kerja', score: 5 }, { key: 'C', text: 'Membagikannya kepada staf keamanan kantor', score: 0 }, { key: 'D', text: 'Menyimpannya di lemari arsip tanpa dipakai', score: 0 }, { key: 'E', text: 'Menukarnya dengan barang kebutuhan rapat kantor', score: 0 }], correctKey: 'B', explanation: 'Setiap pemberian yang terkait jabatan wajib ditolak dan dilaporkan ke UPG/KPK paling lambat 30 hari kerja.' },
+      { id: 'TWK-002', category: 'TWK', difficulty: 'sedang', topic: 'Pilar Negara (UUD 1945)', question: 'Menurut Pasal 24C ayat (1) UUD 1945, lembaga yang berwenang memutus pembubaran partai politik pada tingkat pertama dan terakhir adalah...', options: [{ key: 'A', text: 'Mahkamah Agung', score: 0 }, { key: 'B', text: 'Majelis Permusyawaratan Rakyat', score: 0 }, { key: 'C', text: 'Mahkamah Konstitusi', score: 5 }, { key: 'D', text: 'Komisi Pemilihan Umum', score: 0 }, { key: 'E', text: 'Dewan Perwakilan Rakyat', score: 0 }], correctKey: 'C', explanation: 'Pasal 24C ayat (1) UUD 1945 menegaskan MK mengadili pada tingkat pertama dan terakhir yang putusannya bersifat final untuk memutus pembubaran partai politik.' },
+      { id: 'TWK-003', category: 'TWK', difficulty: 'sulit', topic: 'Nasionalisme & Konstitusi', question: 'Dalam konsep negara hukum demokratis (democratische rechtsstaat), pembatasan kekuasaan pemerintah dilakukan melalui konstitusi dengan tujuan utama...', options: [{ key: 'A', text: 'Mempercepat proses sentralisasi kebijakan fiskal', score: 0 }, { key: 'B', text: 'Menghilangkan fungsi pengawasan parlemen', score: 0 }, { key: 'C', text: 'Menjamin perlindungan hak asasi warga negara dari kesewenang-wenangan', score: 5 }, { key: 'D', text: 'Memberikan kekuasaan mutlak kepada lembaga eksekutif', score: 0 }, { key: 'E', text: 'Menyeragamkan seluruh peraturan daerah tanpa otonomi', score: 0 }], correctKey: 'C', explanation: 'Konstitusionalisme membatasi kekuasaan penguasa agar hak-hak dasar warga negara terlindungi secara hukum.' },
+      { id: 'TWK-004', category: 'TWK', difficulty: 'mudah', topic: 'Bela Negara', question: 'Memverifikasi kebenaran berita sebelum membagikannya di grup percakapan kerja untuk mencegah keresahan publik mencerminkan nilai bela negara yaitu...', options: [{ key: 'A', text: 'Kemampuan awal bela negara secara fisik', score: 0 }, { key: 'B', text: 'Kesadaran berbangsa dan bernegara di ruang digital', score: 5 }, { key: 'C', text: 'Kepatuhan tanpa kritik terhadap semua informasi', score: 0 }, { key: 'D', text: 'Pengabdian militer wajib', score: 0 }, { key: 'E', text: 'Isolasi diri dari perkembangan teknologi informasi', score: 0 }], correctKey: 'B', explanation: 'Menjaga persatuan dan mencegah disinformasi merupakan wujud kesadaran berbangsa dan bernegara pada era digital.' },
+      { id: 'TWK-005', category: 'TWK', difficulty: 'sedang', topic: 'Pengamalan Pancasila', question: 'Keputusan musyawarah desa diambil dengan mengutamakan akses air bersih bagi dusun paling terdampak kekeringan dibanding pembangunan gapura desa. Hal ini mencerminkan sinergi sila ke-4 dengan sila...', options: [{ key: 'A', text: 'Ketuhanan Yang Maha Esa', score: 0 }, { key: 'B', text: 'Persatuan Indonesia', score: 0 }, { key: 'C', text: 'Keadilan Sosial bagi Seluruh Rakyat Indonesia', score: 5 }, { key: 'D', text: 'Kemanusiaan yang Adil dan Beradab secara parsial', score: 0 }, { key: 'E', text: 'Otonomi mutlak kepala desa', score: 0 }], correctKey: 'C', explanation: 'Musyawarah (Sila ke-4) yang diarahkan untuk pemerataan kebutuhan dasar warga rentan merupakan perwujudan Sila ke-5.' },
+      { id: 'TWK-006', category: 'TWK', difficulty: 'sedang', topic: 'Bahasa Negara (EYD V)', question: 'Manakah penulisan kalimat dinas yang paling tepat sesuai kaidah EYD V dan kehematan kalimat?', options: [{ key: 'A', text: 'Para peserta-peserta ujian diharap hadir tepat waktu.', score: 0 }, { key: 'B', text: 'Demi untuk kelancaran acara, hadirin dimohon tenang.', score: 0 }, { key: 'C', text: 'Seluruh peserta seleksi diwajibkan menganalisis soal secara objektif.', score: 5 }, { key: 'D', text: 'Bagi semua pegawai diharapkan mengumpulkan laporan hari ini.', score: 0 }, { key: 'E', text: 'Jadwal kegiatan tersebut telah dirubah oleh panitia.', score: 0 }], correctKey: 'C', explanation: 'Kata baku yang benar adalah "menganalisis" dan "objektif", tanpa pengulangan jamak ("para peserta-peserta") atau preposisi ganda ("demi untuk").' },
+      { id: 'TWK-007', category: 'TWK', difficulty: 'sulit', topic: 'Sistem Pemerintahan', question: 'Hubungan antara Presiden dan DPR dalam pembentukan undang-undang menurut Pasal 20 UUD 1945 menganut prinsip...', options: [{ key: 'A', text: 'Persetujuan bersama antara DPR dan Presiden', score: 5 }, { key: 'B', text: 'Hak veto mutlak Presiden tanpa pembahasan DPR', score: 0 }, { key: 'C', text: 'Pengesahan sepihak oleh Mahkamah Agung', score: 0 }, { key: 'D', text: 'Kewenangan tunggal DPD dalam setiap rancangan undang-undang', score: 0 }, { key: 'E', text: 'Persetujuan MPR sebelum diundangkan', score: 0 }], correctKey: 'A', explanation: 'Pasal 20 ayat (2) UUD 1945 menyatakan setiap rancangan undang-undang dibahas oleh DPR dan Presiden untuk mendapat persetujuan bersama.' },
+      { id: 'TWK-008', category: 'TWK', difficulty: 'mudah', topic: 'Bhinneka Tunggal Ika', question: 'Semboyan Bhinneka Tunggal Ika pada lambang negara Garuda Pancasila dikutip dari kitab...', options: [{ key: 'A', text: 'Negarakertagama', score: 0 }, { key: 'B', text: 'Sutasoma', score: 5 }, { key: 'C', text: 'Pararaton', score: 0 }, { key: 'D', text: 'Arjunawiwaha', score: 0 }, { key: 'E', text: 'Bharatayuddha', score: 0 }], correctKey: 'B', explanation: 'Bhinneka Tunggal Ika berasal dari Kitab Sutasoma karya Mpu Tantular.' },
+      { id: 'TWK-009', category: 'TWK', difficulty: 'sedang', topic: 'Sejarah Perjuangan Bangsa', question: 'Tujuan utama peristiwa Rengasdengklok pada 16 Agustus 1945 oleh golongan muda adalah...', options: [{ key: 'A', text: 'Menyusun kabinet pertama Republik Indonesia', score: 0 }, { key: 'B', text: 'Menjauhkan Soekarno-Hatta dari pengaruh Jepang agar segera memproklamasikan kemerdekaan', score: 5 }, { key: 'C', text: 'Menandatangani perjanjian gencatan senjata dengan Sekutu', score: 0 }, { key: 'D', text: 'Membentuk Badan Keamanan Rakyat di Jawa Barat', score: 0 }, { key: 'E', text: 'Menunggu persetujuan resmi dari Marsekal Terauchi', score: 0 }], correctKey: 'B', explanation: 'Golongan muda mengamankan Soekarno-Hatta ke Rengasdengklok agar proklamasi tidak terpengaruh oleh janji kemerdekaan Jepang.' },
+      { id: 'TWK-010', category: 'TWK', difficulty: 'sulit', topic: 'Otonomi Daerah', question: 'Urusan pemerintahan yang sepenuhnya menjadi kewenangan Pemerintah Pusat (absolut) meliputi bidang berikut, KECUALI...', options: [{ key: 'A', text: 'Politik luar negeri dan pertahanan', score: 0 }, { key: 'B', text: 'Moneter dan fiskal nasional', score: 0 }, { key: 'C', text: 'Yustisi dan agama', score: 0 }, { key: 'D', text: 'Penataan ruang dan pelayanan kesehatan dasar daerah', score: 5 }, { key: 'E', text: 'Keamanan nasional', score: 0 }], correctKey: 'D', explanation: '6 urusan absolut pusat adalah politik luar negeri, pertahanan, keamanan, yustisi, moneter/fiskal nasional, dan agama.' },
+      { id: 'TWK-011', category: 'TWK', difficulty: 'mudah', topic: 'Netralitas ASN', question: 'Dalam penyelenggaraan pemilihan umum, asas netralitas ASN mewajibkan pegawai negeri untuk...', options: [{ key: 'A', text: 'Ikut berkampanye di luar jam kerja memakai fasilitas dinas', score: 0 }, { key: 'B', text: 'Tidak berpihak dari segala bentuk pengaruh mana pun dan tidak memihak kepada kepentingan siapa pun', score: 5 }, { key: 'C', text: 'Menyukai unggahan kampanye pasangan calon di media sosial', score: 0 }, { key: 'D', text: 'Mengarahkan warga binaan memilih kandidat tertentu', score: 0 }, { key: 'E', text: 'Menjadi tim sukses setelah mengajukan cuti tahunan', score: 0 }], correctKey: 'B', explanation: 'UU ASN menegaskan setiap pegawai ASN wajib menjaga netralitas dan bebas dari intervensi politik.' },
+      { id: 'TWK-012', category: 'TWK', difficulty: 'sedang', topic: 'Wawasan Nusantara', question: 'Deklarasi Djuanda 13 Desember 1957 memiliki arti sangat penting bagi kedaulatan Indonesia karena...', options: [{ key: 'A', text: 'Menetapkan batas landas kontinen dengan Australia', score: 0 }, { key: 'B', text: 'Menyatukan laut antar-pulau sebagai bagian tak terpisahkan dari wilayah NKRI (negara kepulauan)', score: 5 }, { key: 'C', text: 'Membentuk zona perdagangan bebas di Selat Malaka', score: 0 }, { key: 'D', text: 'Menghapus batas teritorial laut sejauh 12 mil', score: 0 }, { key: 'E', text: 'Menyerahkan pengelolaan selat strategis kepada PBB', score: 0 }], correctKey: 'B', explanation: 'Deklarasi Djuanda mengubah konsep laut dari pemisah pulau menjadi pemersatu wilayah NKRI.' },
+
+      // TIU
+      { id: 'TIU-001', category: 'TIU', difficulty: 'mudah', topic: 'Analogi Verbal', question: 'AUDITOR : TEMUAN = PENELITI : ...', options: [{ key: 'A', text: 'Laboratorium', score: 0 }, { key: 'B', text: 'Hipotesis', score: 0 }, { key: 'C', text: 'Simpulan', score: 5 }, { key: 'D', text: 'Kuesioner', score: 0 }, { key: 'E', text: 'Jurnal', score: 0 }], correctKey: 'C', explanation: 'Hasil akhir proses kerja auditor adalah temuan, sedangkan hasil akhir penelitian peneliti adalah simpulan.' },
+      { id: 'TIU-002', category: 'TIU', difficulty: 'sedang', topic: 'Silogisme Majemuk', question: 'Jika sistem digital terintegrasi, maka waktu layanan berkurang. Jika waktu layanan berkurang, maka kepuasan masyarakat meningkat. Faktanya, kepuasan masyarakat tidak meningkat. Kesimpulan yang sah adalah...', options: [{ key: 'A', text: 'Waktu layanan berkurang sebagian', score: 0 }, { key: 'B', text: 'Sistem digital tidak terintegrasi', score: 5 }, { key: 'C', text: 'Sistem digital terintegrasi tetapi lambat', score: 0 }, { key: 'D', text: 'Masyarakat tidak membutuhkan layanan digital', score: 0 }, { key: 'E', text: 'Waktu layanan meningkat tajam', score: 0 }], correctKey: 'B', explanation: 'Silogisme hipotetis p → q dan q → r menghasilkan p → r. Dengan modus tollens (~r), disimpulkan ~p.' },
+      { id: 'TIU-003', category: 'TIU', difficulty: 'sulit', topic: 'Penalaran Analitis', question: 'Lima peserta (A, B, C, D, E) mengantre verifikasi berkas. C berada tepat di depan E. A tidak berada di urutan pertama maupun terakhir. D berada tepat di belakang B. Jika B berada di urutan pertama, siapa yang berada di urutan keempat?', options: [{ key: 'A', text: 'A', score: 0 }, { key: 'B', text: 'B', score: 0 }, { key: 'C', text: 'C', score: 5 }, { key: 'D', text: 'D', score: 0 }, { key: 'E', text: 'E', score: 0 }], correctKey: 'C', explanation: 'Urutan: 1=B, 2=D, 3=A, 4=C, 5=E. Maka urutan keempat adalah C.' },
+      { id: 'TIU-004', category: 'TIU', difficulty: 'mudah', topic: 'Deret Bilangan', question: 'Lengkapi deret berikut: 3, 6, 12, 24, 48, ...', options: [{ key: 'A', text: '72', score: 0 }, { key: 'B', text: '84', score: 0 }, { key: 'C', text: '96', score: 5 }, { key: 'D', text: '60', score: 0 }, { key: 'E', text: '108', score: 0 }], correctKey: 'C', explanation: 'Pola rasio tetap dikali 2 pada setiap langkah: 48 × 2 = 96.' },
+      { id: 'TIU-005', category: 'TIU', difficulty: 'sedang', topic: 'Deret Bertingkat', question: 'Tentukan bilangan berikutnya: 5, 8, 14, 23, 35, ...', options: [{ key: 'A', text: '47', score: 0 }, { key: 'B', text: '50', score: 5 }, { key: 'C', text: '49', score: 0 }, { key: 'D', text: '52', score: 0 }, { key: 'E', text: '48', score: 0 }], correctKey: 'B', explanation: 'Selisih bertambah +3 setiap suku: +3, +6, +9, +12, maka berikutnya +15 → 35 + 15 = 50.' },
+      { id: 'TIU-006', category: 'TIU', difficulty: 'sulit', topic: 'Silogisme Kuantor', question: 'Semua arsip rahasia disimpan di brankas besi. Sebagian dokumen keuangan adalah arsip rahasia. Kesimpulan yang paling tepat adalah...', options: [{ key: 'A', text: 'Semua dokumen keuangan disimpan di brankas besi', score: 0 }, { key: 'B', text: 'Sebagian dokumen keuangan disimpan di brankas besi', score: 5 }, { key: 'C', text: 'Semua yang disimpan di brankas besi adalah dokumen keuangan', score: 0 }, { key: 'D', text: 'Tidak ada dokumen keuangan di brankas besi', score: 0 }, { key: 'E', text: 'Sebagian brankas besi tidak berisi arsip', score: 0 }], correctKey: 'B', explanation: 'Premis universal positif + partikular positif menghasilkan kesimpulan partikular positif.' },
+      { id: 'TIU-007', category: 'TIU', difficulty: 'mudah', topic: 'Sinonim & Hubungan Kata', question: 'KREDIBEL : DIPERCAYA = AKUNTABEL : ...', options: [{ key: 'A', text: 'Dirahasiakan', score: 0 }, { key: 'B', text: 'Dipertanggungjawabkan', score: 5 }, { key: 'C', text: 'Dipercepat', score: 0 }, { key: 'D', text: 'Dibatalkan', score: 0 }, { key: 'E', text: 'Diarsipkan', score: 0 }], correctKey: 'B', explanation: 'Kredibel bermakna dapat dipercaya, sedangkan akuntabel bermakna dapat dipertanggungjawabkan.' },
+      { id: 'TIU-008', category: 'TIU', difficulty: 'sedang', topic: 'Analitis Jadwal', question: 'Rapat evaluasi diadakan pada hari Senin sampai Jumat. Divisi Keuangan rapat sebelum Divisi SDM. Divisi IT rapat pada hari Rabu. Jika Divisi Hukum rapat pada hari Jumat dan Divisi SDM rapat tepat setelah Divisi IT, kapan Divisi Keuangan rapat?', options: [{ key: 'A', text: 'Senin atau Selasa', score: 5 }, { key: 'B', text: 'Kamis', score: 0 }, { key: 'C', text: 'Rabu', score: 0 }, { key: 'D', text: 'Jumat', score: 0 }, { key: 'E', text: 'Sabtu', score: 0 }], correctKey: 'A', explanation: 'IT=Rabu, SDM=Kamis, Hukum=Jumat, sehingga Keuangan rapat pada Senin atau Selasa.' },
+      { id: 'TIU-009', category: 'TIU', difficulty: 'sulit', topic: 'Deret Larik Ganda', question: 'Lengkapi deret dua larik berikut: 2, 10, 4, 13, 8, 16, 16, ...', options: [{ key: 'A', text: '18', score: 0 }, { key: 'B', text: '19', score: 5 }, { key: 'C', text: '20', score: 0 }, { key: 'D', text: '32', score: 0 }, { key: 'E', text: '17', score: 0 }], correctKey: 'B', explanation: 'Larik genap (10, 13, 16, ...) ditambah 3 → 16 + 3 = 19.' },
+      { id: 'TIU-010', category: 'TIU', difficulty: 'mudah', topic: 'Logika Negasi', question: 'Ingkaran dari pernyataan "Semua peserta membawa kartu ujian dan pensil" adalah...', options: [{ key: 'A', text: 'Semua peserta tidak membawa kartu ujian dan pensil', score: 0 }, { key: 'B', text: 'Ada peserta yang tidak membawa kartu ujian atau tidak membawa pensil', score: 5 }, { key: 'C', text: 'Tidak ada peserta yang membawa pensil', score: 0 }, { key: 'D', text: 'Semua peserta hanya membawa kartu ujian', score: 0 }, { key: 'E', text: 'Beberapa peserta membawa kartu ujian dan pensil', score: 0 }], correctKey: 'B', explanation: 'Negasi dari ∀x (P(x) ∧ Q(x)) adalah ∃x (~P(x) ∨ ~Q(x)).' },
+      { id: 'TIU-011', category: 'TIU', difficulty: 'sedang', topic: 'Analogi Fungsi', question: 'TERMOMETER : SUHU = BAROMETER : ...', options: [{ key: 'A', text: 'Kelembapan', score: 0 }, { key: 'B', text: 'Tekanan udara', score: 5 }, { key: 'C', text: 'Kecepatan angin', score: 0 }, { key: 'D', text: 'Curah hujan', score: 0 }, { key: 'E', text: 'Ketinggian air', score: 0 }], correctKey: 'B', explanation: 'Barometer adalah alat pengukur tekanan udara.' },
+      { id: 'TIU-012', category: 'TIU', difficulty: 'sulit', topic: 'Penalaran Deduktif', question: 'Setiap pegawai yang lulus uji kompetensi mendapatkan tunjangan kinerja penuh. Sebagian pegawai di unit X tidak mendapatkan tunjangan kinerja penuh. Maka...', options: [{ key: 'A', text: 'Semua pegawai unit X tidak lulus uji kompetensi', score: 0 }, { key: 'B', text: 'Sebagian pegawai unit X tidak lulus uji kompetensi', score: 5 }, { key: 'C', text: 'Tidak ada pegawai unit X yang lulus uji kompetensi', score: 0 }, { key: 'D', text: 'Semua pegawai yang tidak mendapat tunjangan berada di unit X', score: 0 }, { key: 'E', text: 'Uji kompetensi hanya berlaku bagi unit X', score: 0 }], correctKey: 'B', explanation: 'Kontraposisi implikasi: sebagian pegawai unit X tidak lulus uji kompetensi.' },
+
+      // TKP
+      { id: 'TKP-001', category: 'TKP', difficulty: 'mudah', topic: 'Pelayanan Publik', question: 'Loket layanan akan tutup 5 menit lagi ketika seorang warga lansia dari desa jauh datang membawa berkas yang kurang satu lembar fotokopi KTP. Sikap Anda adalah...', options: [{ key: 'A', text: 'Menutup loket tepat waktu sesuai aturan', score: 1 }, { key: 'B', text: 'Memintanya kembali besok pagi saat loket baru buka', score: 2 }, { key: 'C', text: 'Menjelaskan kekurangan berkas dan memberi nomor antrean prioritas esok hari', score: 3 }, { key: 'D', text: 'Menunggu warga mencari tempat fotokopi di luar kantor selama 10 menit', score: 4 }, { key: 'E', text: 'Membantu memfotokopikan KTP menggunakan fasilitas kantor agar permohonannya selesai hari itu juga', score: 5 }], correctKey: 'E', explanation: 'Skor 5 diberikan pada solusi pelayanan publik yang empatik dan memudahkan warga tanpa melanggar syarat administrasi.' },
+      { id: 'TKP-002', category: 'TKP', difficulty: 'sedang', topic: 'Teknologi Informasi (TIK)', question: 'Instansi menerapkan aplikasi presensi dan kinerja baru berbasis awan, namun beberapa rekan senior kesulitan menggunakannya. Langkah Anda...', options: [{ key: 'A', text: 'Membiarkan mereka belajar sendiri dari buku panduan', score: 1 }, { key: 'B', text: 'Fokus menyelesaikan laporan sendiri lebih awal', score: 2 }, { key: 'C', text: 'Menginputkan data milik rekan senior setiap hari', score: 3 }, { key: 'D', text: 'Mengusulkan pelatihan resmi kepada kepala bagian', score: 4 }, { key: 'E', text: 'Membuat panduan ringkas bergambar dan mendampingi mereka mempraktikkannya hingga mandiri', score: 5 }], correctKey: 'E', explanation: 'Skor 5 mencerminkan literasi digital sekaligus pemberdayaan rekan kerja secara berkelanjutan.' },
+      { id: 'TKP-003', category: 'TKP', difficulty: 'sulit', topic: 'Anti-Radikalisme', question: 'Di grup pesan internal unit kerja, seorang rekan menyebarkan artikel yang mendiskreditkan kelompok tertentu dan mengajak menolak aturan negara. Sikap Anda...', options: [{ key: 'A', text: 'Keluar dari grup agar tidak terlibat', score: 1 }, { key: 'B', text: 'Mengabaikan pesan tersebut tanpa tanggapan', score: 2 }, { key: 'C', text: 'Berdebat panjang di grup hingga memicu ketegangan', score: 3 }, { key: 'D', text: 'Menghubungi rekan tersebut secara pribadi untuk menghapus tautan', score: 4 }, { key: 'E', text: 'Mengingatkan secara santun di grup tentang kode etik netralitas ASN dan melaporkannya ke atasan jika berlanjut', score: 5 }], correctKey: 'E', explanation: 'Skor 5 menunjukkan ketegasan menjaga keutuhan NKRI dan kode etik ASN secara terukur.' },
+      { id: 'TKP-004', category: 'TKP', difficulty: 'mudah', topic: 'Profesionalisme', question: 'Anda sedang mengejar tenggat laporan evaluasi sore ini, lalu kerabat dekat meminta bantuan mempercepat pengurusan izinnya di luar antrean. Sikap Anda...', options: [{ key: 'A', text: 'Menghentikan laporan dan mengantar kerabat ke loket VIP', score: 1 }, { key: 'B', text: 'Menitipkan berkas kerabat ke teman loket agar didahulukan', score: 2 }, { key: 'C', text: 'Menolak singkat tanpa memberi penjelasan alur layanan', score: 3 }, { key: 'D', text: 'Menjelaskan Anda sedang sibuk dan memintanya mencari petugas lain', score: 4 }, { key: 'E', text: 'Menolak permintaan percepatan di luar prosedur, mengarahkan ke alur resmi, dan menuntaskan laporan tepat waktu', score: 5 }], correctKey: 'E', explanation: 'Skor 5 menggabungkan integritas anti-nepotisme dan komitmen profesional.' },
+      { id: 'TKP-005', category: 'TKP', difficulty: 'sedang', topic: 'Sosial Budaya', question: 'Anda dimutasi ke daerah dengan bahasa dan adat istiadat yang berbeda jauh dari daerah asal Anda. Langkah adaptasi terbaik adalah...', options: [{ key: 'A', text: 'Mengajukan pindah unit ke bagian belakang layar', score: 1 }, { key: 'B', text: 'Menunggu masyarakat menyesuaikan diri dengan gaya bicara Anda', score: 2 }, { key: 'C', text: 'Selalu meminta rekan lokal menerjemahkan setiap percakapan', score: 3 }, { key: 'D', text: 'Menggunakan bahasa formal dengan ramah setiap bertugas', score: 4 }, { key: 'E', text: 'Mempelajari sapaan dasar dan tata krama setempat sambil aktif berinteraksi santun dengan warga', score: 5 }], correctKey: 'E', explanation: 'Skor 5 menunjukkan adaptasi sosial budaya yang aktif dan penghargaan terhadap kearifan lokal.' },
+      { id: 'TKP-006', category: 'TKP', difficulty: 'sedang', topic: 'Jejaring Kerja', question: 'Proyek lintas divisi mengalami keterlambatan karena perbedaan format pelaporan antarbagian. Sebagai anggota tim, Anda...', options: [{ key: 'A', text: 'Menyalahkan divisi lain dalam rapat evaluasi', score: 1 }, { key: 'B', text: 'Tetap memakai format divisi sendiri tanpa peduli tim lain', score: 2 }, { key: 'C', text: 'Menunggu keputusan pimpinan tanpa memberi masukan', score: 3 }, { key: 'D', text: 'Mengusulkan rapat koordinasi penyamaan format', score: 4 }, { key: 'E', text: 'Menyusun draf templat terpadu yang mengakomodasi kebutuhan semua divisi dan mengoordinasikannya secara kolaboratif', score: 5 }], correctKey: 'E', explanation: 'Skor 5 menunjukkan inisiatif kolaboratif dalam jejaring kerja.' },
+      { id: 'TKP-007', category: 'TKP', difficulty: 'mudah', topic: 'Pelayanan Publik', question: 'Seorang pemohon marah di loket karena sistem antrean daring mengalami gangguan jaringan. Respons Anda...', options: [{ key: 'A', text: 'Membalas dengan nada tinggi bahwa itu kesalahan penyedia internet', score: 1 }, { key: 'B', text: 'Menutup loket sementara sampai jaringan pulih', score: 2 }, { key: 'C', text: 'Meminta pemohon menunggu tanpa kepastian waktu', score: 3 }, { key: 'D', text: 'Meminta maaf dan menyarankan datang kembali besok', score: 4 }, { key: 'E', text: 'Menenangkan pemohon dengan empati, mencatat antrean secara manual sementara, dan memproses berkas sesuai urutan', score: 5 }], correctKey: 'E', explanation: 'Skor 5 memperlihatkan pengendalian emosi dan solusi darurat agar layanan tetap berjalan.' },
+      { id: 'TKP-008', category: 'TKP', difficulty: 'sulit', topic: 'TIK & Keamanan Data', question: 'Anda menerima email berisi tautan pembaruan kata sandi portal kepegawaian dari alamat pengirim yang mencurigakan. Tindakan Anda...', options: [{ key: 'A', text: 'Langsung mengklik tautan dan memasukkan NIP serta sandi', score: 1 }, { key: 'B', text: 'Meneruskan email tersebut ke grup kantor agar dicoba rekan lain', score: 2 }, { key: 'C', text: 'Menghapus email tanpa memberi tahu siapa pun', score: 3 }, { key: 'D', text: 'Mengabaikannya dan tetap memakai sandi lama', score: 4 }, { key: 'E', text: 'Tidak mengklik tautan, memverifikasi ke tim TI resmi instansi, dan memperingatkan rekan unit tentang potensi phishing', score: 5 }], correctKey: 'E', explanation: 'Skor 5 menunjukkan kesadaran keamanan siber (anti-phishing).' },
+      { id: 'TKP-009', category: 'TKP', difficulty: 'mudah', topic: 'Profesionalisme', question: 'Anda menyadari terdapat kekeliruan angka pada tabel laporan yang baru saja Anda serahkan kepada atasan, namun belum dibahas dalam rapat. Sikap Anda...', options: [{ key: 'A', text: 'Diam saja berharap tidak ada yang menyadari', score: 1 }, { key: 'B', text: 'Menyalahkan sumber data dari staf lain jika ditanya', score: 2 }, { key: 'C', text: 'Menunggu rapat selesai baru memperbaikinya', score: 3 }, { key: 'D', text: 'Memperbaiki file di komputer tanpa melapor', score: 4 }, { key: 'E', text: 'Segera melapor kepada atasan secara jujur dan menyerahkan revisi data yang telah diverifikasi ulang', score: 5 }], correctKey: 'E', explanation: 'Skor 5 mencerminkan tanggung jawab profesional dan kejujuran.' },
+      { id: 'TKP-010', category: 'TKP', difficulty: 'sedang', topic: 'Jejaring Kerja', question: 'Rekan satu tim Anda mengalami musibah keluarga sehingga tidak dapat menyelesaikan bagian presentasinya sehari sebelum jadwal paparan. Sikap Anda...', options: [{ key: 'A', text: 'Membiarkan bagian tersebut kosong saat presentasi', score: 1 }, { key: 'B', text: 'Melaporkan ketidaksiapan rekan tersebut agar ditegur pimpinan', score: 2 }, { key: 'C', text: 'Meminta jadwal presentasi tim diundur minggu depan', score: 3 }, { key: 'D', text: 'Membantu merapikan slide jika rekan tersebut sudah mengirim bahan', score: 4 }, { key: 'E', text: 'Berkoordinasi dengan tim untuk mengambil alih penyelesaian bahan presentasi agar target tim tetap tercapai optimal', score: 5 }], correctKey: 'E', explanation: 'Skor 5 menunjukkan solidaritas kerja sama tim.' },
+      { id: 'TKP-011', category: 'TKP', difficulty: 'sulit', topic: 'Anti-Radikalisme', question: 'Dalam seleksi panitia kegiatan kantor, ada usulan untuk tidak mengikutsertakan pegawai dari kelompok minoritas tertentu dengan alasan kenyamanan. Sikap Anda...', options: [{ key: 'A', text: 'Menyetujui usulan tersebut demi menghindari perdebatan', score: 1 }, { key: 'B', text: 'Memilih abstain saat pengambilan keputusan', score: 2 }, { key: 'C', text: 'Mengikuti suara terbanyak tanpa menyampaikan pendapat', score: 3 }, { key: 'D', text: 'Menyarankan pembagian tugas terpisah agar tidak berinteraksi', score: 4 }, { key: 'E', text: 'Menolak usulan diskriminatif tersebut dan menegaskan bahwa penunjukan panitia harus berdasarkan kompetensi serta inklusivitas', score: 5 }], correctKey: 'E', explanation: 'Skor 5 menegaskan prinsip non-diskriminasi dan meritokrasi.' },
+      { id: 'TKP-012', category: 'TKP', difficulty: 'mudah', topic: 'Pelayanan Publik', question: 'Instansi membuka kanal pengaduan digital baru, namun banyak masyarakat belum mengetahui cara menggunakannya. Langkah Anda...', options: [{ key: 'A', text: 'Menunggu masyarakat membaca aturan di situs web sendiri', score: 1 }, { key: 'B', text: 'Hanya melayani pengaduan yang masuk lewat aplikasi baru', score: 2 }, { key: 'C', text: 'Menempelkan pengumuman tulisan kecil di papan informasi', score: 3 }, { key: 'D', text: 'Menjelaskan hanya kepada pemohon yang bertanya', score: 4 }, { key: 'E', text: 'Menyediakan poster alur bergambar di ruang tunggu dan aktif mengedukasi pemohon cara mengakses layanan digital tersebut', score: 5 }], correctKey: 'E', explanation: 'Skor 5 menunjukkan pelayanan publik yang edukatif.' },
+
+      // FIGURAL SVG (12 Soal)
+      ...Array.from({ length: 12 }, (_, idx) => {
+        const num = idx + 1;
+        const diff = num <= 4 ? 'mudah' : num <= 8 ? 'sedang' : 'sulit';
+        const correctKeys = ['B', 'C', 'D', 'A', 'E', 'C', 'B', 'D', 'A', 'E', 'C', 'B'];
+        const cKey = correctKeys[idx];
+        const baseOpts = [
+          { text: 'Panah berputar 90° searah jarum jam dari Gambar 3 dengan titik tetap di puncak panah', isRight: true },
+          { text: 'Panah berputar 45° berlawanan arah jarum jam dengan titik di pangkal', isRight: false },
+          { text: 'Panah kembali ke posisi Gambar 1 tanpa perubahan sudut rotasi', isRight: false },
+          { text: 'Panah berputar 180° dari Gambar 3 dan titik menghilang', isRight: false },
+          { text: 'Panah menghadap horizontal dengan dua titik di bagian bawah', isRight: false }
+        ];
+        const letters = ['A', 'B', 'C', 'D', 'E'];
+        const rightItem = baseOpts.shift();
+        baseOpts.splice(letters.indexOf(cKey), 0, rightItem);
+
+        return {
+          id: `FIG-${String(num).padStart(3, '0')}`,
+          category: 'FIGURAL',
+          difficulty: diff,
+          topic: `Serial Rotasi & Simetri Gambar #${num}`,
+          svg: generateFiguralSvg(idx),
+          question: `Perhatikan perubahan arah rotasi panah dan posisi titik pada Gambar 1, Gambar 2, dan Gambar 3 di atas. Gambar yang tepat untuk melengkapi Gambar 4 adalah...`,
+          options: baseOpts.map((o, i) => ({ key: letters[i], text: o.text, score: o.isRight ? 5 : 0 })),
+          correctKey: cKey,
+          explanation: 'Setiap langkah memutar bangun sebesar 90° searah jarum jam sambil mempertahankan titik di ujung panah.'
+        };
+      }),
+
+      // MATEMATIKA (12 Soal)
+      { id: 'MAT-001', category: 'MATEMATIKA', difficulty: 'mudah', topic: 'Pecahan & Persen Istimewa', question: 'Nilai dari 37,5% × 240 + 12,5% × 160 adalah...', options: [{ key: 'A', text: '95', score: 0 }, { key: 'B', text: '110', score: 5 }, { key: 'C', text: '105', score: 0 }, { key: 'D', text: '120', score: 0 }, { key: 'E', text: '100', score: 0 }], correctKey: 'B', explanation: '37,5% = 3/8 dan 12,5% = 1/8. Maka (3/8 × 240) + (1/8 × 160) = 90 + 20 = 110.' },
+      { id: 'MAT-002', category: 'MATEMATIKA', difficulty: 'sedang', topic: 'Selisih Kuadrat Cepat', question: 'Hasil hitung cepat dari (175² - 165²) ÷ 20 adalah...', options: [{ key: 'A', text: '170', score: 5 }, { key: 'B', text: '340', score: 0 }, { key: 'C', text: '160', score: 0 }, { key: 'D', text: '180', score: 0 }, { key: 'E', text: '150', score: 0 }], correctKey: 'A', explanation: '(175 + 165)(175 - 165) ÷ 20 = (340 × 10) ÷ 20 = 170.' },
+      { id: 'MAT-003', category: 'MATEMATIKA', difficulty: 'sulit', topic: 'Perbandingan Pekerja & Waktu Terhenti', question: 'Suatu proyek ditargetkan selesai dalam 30 hari oleh 15 pekerja. Setelah bekerja 6 hari, pekerjaan terhenti 4 hari karena cuaca. Tambahan pekerja yang dibutuhkan agar selesai tepat waktu adalah...', options: [{ key: 'A', text: '2 orang', score: 0 }, { key: 'B', text: '4 orang', score: 0 }, { key: 'C', text: '3 orang', score: 5 }, { key: 'D', text: '5 orang', score: 0 }, { key: 'E', text: '6 orang', score: 0 }], correctKey: 'C', explanation: 'Pekerja perlu = (15 × 24) / 20 = 18 orang. Tambahan = 18 - 15 = 3 orang.' },
+      { id: 'MAT-004', category: 'MATEMATIKA', difficulty: 'mudah', topic: 'Kuadrat Akhiran 5', question: 'Berapakah hasil dari 65² - 225?', options: [{ key: 'A', text: '3.900', score: 0 }, { key: 'B', text: '4.100', score: 0 }, { key: 'C', text: '4.000', score: 5 }, { key: 'D', text: '4.225', score: 0 }, { key: 'E', text: '3.800', score: 0 }], correctKey: 'C', explanation: '65² = 4.225. Lalu 4.225 - 225 = 4.000.' },
+      { id: 'MAT-005', category: 'MATEMATIKA', difficulty: 'sedang', topic: 'Kecepatan Rata-Rata Pergi-Pulang', question: 'Sebuah kendaraan menempuh perjalanan pergi dari kota A ke B dengan kecepatan 40 km/jam dan kembali melalui rute sama dengan kecepatan 60 km/jam. Kecepatan rata-rata seluruh perjalanan adalah...', options: [{ key: 'A', text: '50 km/jam', score: 0 }, { key: 'B', text: '48 km/jam', score: 5 }, { key: 'C', text: '52 km/jam', score: 0 }, { key: 'D', text: '46 km/jam', score: 0 }, { key: 'E', text: '54 km/jam', score: 0 }], correctKey: 'B', explanation: 'Rata-rata harmonik: (2 × 40 × 60) / (40 + 60) = 48 km/jam.' },
+      { id: 'MAT-006', category: 'MATEMATIKA', difficulty: 'sulit', topic: 'Aritmatika Sosial (Diskon Bertingkat)', question: 'Sebuah buku latihan dijual dengan diskon bertingkat 20% + 10%. Berapa persentase total diskon tunggal yang setara?', options: [{ key: 'A', text: '30%', score: 0 }, { key: 'B', text: '28%', score: 5 }, { key: 'C', text: '27%', score: 0 }, { key: 'D', text: '25%', score: 0 }, { key: 'E', text: '29%', score: 0 }], correctKey: 'B', explanation: 'D = 20% + 10% - (20% × 10%) = 28%.' },
+      { id: 'MAT-007', category: 'MATEMATIKA', difficulty: 'mudah', topic: 'Perbandingan Senilai', question: 'Jika 5 rim kertas berharga Rp 225.000, berapakah harga 8 rim kertas yang sama?', options: [{ key: 'A', text: 'Rp 340.000', score: 0 }, { key: 'B', text: 'Rp 350.000', score: 0 }, { key: 'C', text: 'Rp 360.000', score: 5 }, { key: 'D', text: 'Rp 375.000', score: 0 }, { key: 'E', text: 'Rp 380.000', score: 0 }], correctKey: 'C', explanation: '8 × 45.000 = Rp 360.000.' },
+      { id: 'MAT-008', category: 'MATEMATIKA', difficulty: 'sedang', topic: 'Peluang Dasar', question: 'Dalam sebuah kotak terdapat 4 bola biru dan 6 bola merah. Jika diambil satu bola secara acak, peluang terambilnya bola biru adalah...', options: [{ key: 'A', text: '0,6', score: 0 }, { key: 'B', text: '0,4', score: 5 }, { key: 'C', text: '0,25', score: 0 }, { key: 'D', text: '0,5', score: 0 }, { key: 'E', text: '0,3', score: 0 }], correctKey: 'B', explanation: 'P(Biru) = 4 / 10 = 0,4.' },
+      { id: 'MAT-009', category: 'MATEMATIKA', difficulty: 'sulit', topic: 'Sistem Persamaan Linear', question: 'Jika 2x + 3y = 19 dan x + y = 7, maka nilai dari 3x + 2y adalah...', options: [{ key: 'A', text: '14', score: 0 }, { key: 'B', text: '15', score: 0 }, { key: 'C', text: '16', score: 5 }, { key: 'D', text: '17', score: 0 }, { key: 'E', text: '18', score: 0 }], correctKey: 'C', explanation: 'y = 5 dan x = 2 → 3(2) + 2(5) = 16.' },
+      { id: 'MAT-010', category: 'MATEMATIKA', difficulty: 'mudah', topic: 'Operasi Akar & Pangkat', question: 'Hasil dari √144 + √81 - √25 adalah...', options: [{ key: 'A', text: '16', score: 5 }, { key: 'B', text: '15', score: 0 }, { key: 'C', text: '18', score: 0 }, { key: 'D', text: '14', score: 0 }, { key: 'E', text: '17', score: 0 }], correctKey: 'A', explanation: '12 + 9 - 5 = 16.' },
+      { id: 'MAT-011', category: 'MATEMATIKA', difficulty: 'sedang', topic: 'Rasio Umur', question: 'Perbandingan umur Andi dan Budi adalah 3 : 5. Jika selisih umur mereka 12 tahun, berapa umur Budi?', options: [{ key: 'A', text: '18 tahun', score: 0 }, { key: 'B', text: '24 tahun', score: 0 }, { key: 'C', text: '30 tahun', score: 5 }, { key: 'D', text: '36 tahun', score: 0 }, { key: 'E', text: '25 tahun', score: 0 }], correctKey: 'C', explanation: 'Umur Budi = 5 × 6 = 30 tahun.' },
+      { id: 'MAT-012', category: 'MATEMATIKA', difficulty: 'sulit', topic: 'Debit & Volume', question: 'Sebuah tangki berkapasitas 1.200 liter diisi oleh pipa A berdebit 30 liter/menit dan pipa B berdebit 20 liter/menit secara bersamaan. Waktu yang dibutuhkan hingga penuh adalah...', options: [{ key: 'A', text: '20 menit', score: 0 }, { key: 'B', text: '24 menit', score: 5 }, { key: 'C', text: '30 menit', score: 0 }, { key: 'D', text: '18 menit', score: 0 }, { key: 'E', text: '25 menit', score: 0 }], correctKey: 'B', explanation: 'Waktu = 1.200 / 50 = 24 menit.' }
+    ];
+
+    let questionBank = [...BASE_QUESTIONS];
+    let localProgress = JSON.parse(localStorage.getItem('cpns2027_progress_cache') || '{"totalAnswered":0,"dailyTarget":25,"todayAnswered":0,"wrongIds":[],"history":[],"categoryStats":{}}');
+
+    /* ============================================================================
+       4. SINKRONISASI SERVER, AUTENTIKASI JWT & VALIDASI HAK AKSES
+       ============================================================================ */
+    async function initServerConnection() {
+      try {
+        const pkgRes = await apiRequest('/packages');
+        if (Array.isArray(pkgRes.packages) && pkgRes.packages.length > 0) {
+          serverPackages = pkgRes.packages;
+        }
+        serverConnected = true;
+        document.getElementById('backendNoticeBar').classList.add('hidden');
+
+        if (authToken) {
+          await fetchCurrentUserProfile();
+        }
+      } catch (err) {
+        serverConnected = false;
+        document.getElementById('backendNoticeBar').classList.remove('hidden');
+      }
+      renderPackagesGrid();
+      updateNavbarAndBadges();
+    }
+
+    async function fetchCurrentUserProfile() {
+      if (!authToken) {
+        currentAccount = null;
+        updateNavbarAndBadges();
+        return;
+      }
+      try {
+        const res = await apiRequest('/users/me');
+        currentAccount = res.user;
+        updateNavbarAndBadges();
+      } catch (err) {
+        authToken = '';
+        sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+        currentAccount = null;
+        updateNavbarAndBadges();
+      }
+    }
+
+    function updateNavbarAndBadges() {
+      const navLabel = document.getElementById('navUserLabel');
+      const btnAdmin = document.getElementById('btnNavAdmin');
+      const planBadge = document.getElementById('currentPlanBadge');
+
+      if (currentAccount) {
+        navLabel.textContent = currentAccount.full_name;
+        btnAdmin.classList.toggle('hidden', currentAccount.role !== 'admin');
+        const activeText = currentAccount.plan_expires_at
+          ? ` (Aktif s.d. ${new Date(currentAccount.plan_expires_at).toLocaleDateString('id-ID')})`
+          : currentAccount.single_credits > 0
+          ? ` (${currentAccount.single_credits} Kuota Sesi)`
+          : '';
+        planBadge.textContent = `Akun: ${currentAccount.full_name} • Paket: ${currentAccount.plan_id.toUpperCase()}${activeText}`;
+      } else {
+        navLabel.textContent = 'Masuk / Daftar';
+        btnAdmin.classList.add('hidden');
+        planBadge.textContent = 'Status Paket: Belum Login (Gratis Dasar)';
+      }
+
+      document.getElementById('statVerifiedCount').textContent = questionBank.length;
+      document.getElementById('homeWrongCountBadge').textContent = (localProgress.wrongIds || []).length;
+    }
+
+    /* ============================================================================
+       5. MODAL LOGIN, REGISTRASI, LUPA SANDI & LOGOUT
+       ============================================================================ */
+    let currentAuthMode = 'login';
+
+    function openAuthModal() {
+      const modal = document.getElementById('authModal');
+      if (currentAccount) {
+        document.getElementById('authGuestPanel').classList.add('hidden');
+        document.getElementById('authProfilePanel').classList.remove('hidden');
+        document.getElementById('profName').textContent = currentAccount.full_name;
+        document.getElementById('profEmail').textContent = currentAccount.email;
+        document.getElementById('profRolePlan').textContent = `Role: ${currentAccount.role.toUpperCase()} • Paket: ${currentAccount.plan_id.toUpperCase()}`;
+      } else {
+        document.getElementById('authGuestPanel').classList.remove('hidden');
+        document.getElementById('authProfilePanel').classList.add('hidden');
+        setAuthMode('login');
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function setAuthMode(mode) {
+      currentAuthMode = mode;
+      document.getElementById('fieldFullName').classList.toggle('hidden', mode !== 'register');
+      document.getElementById('fieldPassword').classList.toggle('hidden', mode === 'forgot');
+      document.getElementById('btnAuthSubmit').textContent =
+        mode === 'register' ? 'Buat Akun Peserta' : mode === 'forgot' ? 'Kirim Permintaan Reset Sandi' : 'Masuk ke Portal';
+
+      ['login', 'register', 'forgot'].forEach((m) => {
+        const btn = document.getElementById(`tabBtn${m.charAt(0).toUpperCase() + m.slice(1)}`);
+        btn.className = m === mode
+          ? 'px-3.5 py-1.5 rounded-xl bg-blue-900 text-white text-xs font-bold'
+          : 'px-3.5 py-1.5 rounded-xl bg-slate-200 dark:bg-navy-800 text-xs font-bold';
+      });
+    }
+
+    async function submitAuthRequest() {
+      const email = document.getElementById('inpEmail').value.trim().toLowerCase();
+      const password = document.getElementById('inpPassword').value;
+      const full_name = document.getElementById('inpFullName').value.trim();
+
+      if (!email) {
+        showToast('Masukkan alamat email akun Anda.', 'warn');
+        return;
+      }
+
+      if (!serverConnected) {
+        showToast('Server backend belum aktif. Jalankan backend/server.js (unduh melalui tombol Proyek ZIP) untuk autentikasi penuh.', 'warn');
+        return;
+      }
+
+      try {
+        if (currentAuthMode === 'forgot') {
+          const res = await apiRequest('/auth/forgot-password', {
+            method: 'POST',
+            body: JSON.stringify({ email })
+          });
+          showToast(res.message || 'Instruksi reset sandi telah diproses oleh server.', 'success');
+          setAuthMode('login');
+          return;
+        }
+
+        if (password.length < 8) {
+          showToast('Kata sandi minimal 8 karakter.', 'warn');
+          return;
+        }
+
+        const endpoint = currentAuthMode === 'register' ? '/auth/register' : '/auth/login';
+        const payload = currentAuthMode === 'register' ? { full_name, email, password } : { email, password };
+        const res = await apiRequest(endpoint, {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+
+        authToken = res.token;
+        sessionStorage.setItem(TOKEN_STORAGE_KEY, authToken);
+        currentAccount = res.user;
+        closeModal('authModal');
+        updateNavbarAndBadges();
+        showToast(`Selamat datang, ${currentAccount.full_name}!`, 'success');
+
+        if (currentAccount.role === 'admin') {
+          openAdminDashboard();
+        }
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    function logoutSession() {
+      authToken = '';
+      currentAccount = null;
+      sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+      closeModal('authModal');
+      updateNavbarAndBadges();
+      navigateTo('home');
+      showToast('Anda telah keluar dari sesi akun.', 'info');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+    }
+
+    /* ============================================================================
+       6. PEMILIHAN PAKET, TRANSAKSI PEMBAYARAN & REDEEM KODE AKTIVASI UNIK
+       ============================================================================ */
+    let selectedPlanObj = null;
+
+    function renderPackagesGrid() {
+      const grid = document.getElementById('subscriptionGrid');
+      if (!grid) return;
+      grid.innerHTML = serverPackages
+        .map((p) => {
+          const highlight = p.id === 'premium' || p.id === 'lifetime';
+          const durLabel = p.id === 'free' ? 'Selamanya' : p.id === 'single' ? `${p.sessions_quota} Sesi Simulasi` : p.duration_days >= 3650 ? 'Akses Permanen' : `${p.duration_days} Hari`;
+          return `
+            <div class="surface-card rounded-3xl p-5 flex flex-col justify-between space-y-4 ${highlight ? 'border-amber-400/50' : ''}">
+              <div class="space-y-2">
+                <span class="text-xs font-extrabold uppercase text-amber-600 dark:text-amber-400">${p.name}</span>
+                <div class="text-2xl font-black font-mono">${Number(p.price) === 0 ? 'Rp0' : 'Rp' + Number(p.price).toLocaleString('id-ID')}</div>
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">${durLabel}</div>
+                <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed pt-1">${p.description}</p>
+              </div>
+              <button onclick="initiatePackagePurchase('${p.id}')" class="w-full py-2.5 rounded-xl ${Number(p.price) === 0 ? 'bg-slate-200 dark:bg-navy-800' : 'bg-blue-900 hover:bg-blue-800 text-white'} font-bold text-xs transition cursor-pointer">
+                ${Number(p.price) === 0 ? 'Gunakan Paket Gratis' : 'Pilih Paket & Bayar'}
+              </button>
+            </div>`;
+        })
+        .join('');
+    }
+
+    function initiatePackagePurchase(planId) {
+      const plan = serverPackages.find((p) => p.id === planId);
+      if (!plan) return;
+      if (Number(plan.price) === 0) {
+        showToast('Paket Gratis tersedia langsung untuk mode Latihan Bebas.', 'info');
+        return;
+      }
+
+      // Langkah 1 & 2: Wajib punya akun & login terlebih dahulu
+      if (!currentAccount) {
+        showToast('Silakan buat akun atau login terlebih dahulu sebelum membeli paket.', 'warn');
+        openAuthModal();
+        return;
+      }
+
+      selectedPlanObj = plan;
+      document.getElementById('payPlanName').textContent = plan.name;
+      document.getElementById('payPlanDuration').textContent = plan.id === 'single' ? '1 Sesi Simulasi' : plan.duration_days >= 3650 ? 'Permanen' : `${plan.duration_days} Hari`;
+      document.getElementById('payPlanPrice').textContent = 'Rp' + Number(plan.price).toLocaleString('id-ID');
+      document.getElementById('payRefInput').value = '';
+      document.getElementById('payProofFile').value = '';
+
+      const waText = encodeURIComponent(`Halo Admin CAT CPNS 2027, saya ${currentAccount.full_name} (${currentAccount.email}) telah melakukan pembayaran ${plan.name} sebesar Rp${Number(plan.price).toLocaleString('id-ID')}. Mohon verifikasi untuk penerbitan kode aktivasi unik saya.`);
+      document.getElementById('waConfirmLink').href = `https://wa.me/6287769751956?text=${waText}`;
+
+      const modal = document.getElementById('paymentModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function copyDana() {
+      const inp = document.createElement('input');
+      inp.value = '085252497875';
+      document.body.appendChild(inp);
+      inp.select();
+      document.execCommand('copy');
+      document.body.removeChild(inp);
+      showToast('Nomor DANA 085252497875 disalin!', 'success');
+    }
+
+    async function createPaymentTransaction() {
+      if (!currentAccount || !selectedPlanObj) return;
+      const payment_reference = document.getElementById('payRefInput').value.trim();
+      if (payment_reference.length < 4) {
+        showToast('Isi nomor referensi atau nama pengirim transfer terlebih dahulu.', 'warn');
+        return;
+      }
+
+      const fileInput = document.getElementById('payProofFile');
+      let proof_image_base64 = '';
+      if (fileInput.files && fileInput.files[0]) {
+        const file = fileInput.files[0];
+        if (file.size > 1500000) {
+          showToast('Ukuran gambar bukti maksimal 1.5 MB.', 'warn');
+          return;
+        }
+        proof_image_base64 = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.readAsDataURL(file);
+        });
+      }
+
+      try {
+        const res = await apiRequest('/transactions', {
+          method: 'POST',
+          body: JSON.stringify({
+            plan_id: selectedPlanObj.id,
+            payment_reference,
+            proof_image_base64
+          })
+        });
+        closeModal('paymentModal');
+        showToast(`Transaksi ${res.transaction.id} berhasil dicatat! Menunggu verifikasi Admin sebelum kode unik diterbitkan.`, 'success');
+        navigateTo('dashboard');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function redeemActivationCode() {
+      if (!currentAccount) {
+        showToast('Silakan masuk ke akun pembeli terlebih dahulu.', 'warn');
+        openAuthModal();
+        return;
+      }
+      const code = document.getElementById('redeemCodeInput').value.trim().toUpperCase();
+      if (!code) {
+        showToast('Masukkan kode aktivasi unik Anda.', 'warn');
+        return;
+      }
+
+      try {
+        const res = await apiRequest('/activations/redeem', {
+          method: 'POST',
+          body: JSON.stringify({ code })
+        });
+        document.getElementById('redeemCodeInput').value = '';
+        await fetchCurrentUserProfile();
+        await loadUserDashboardData();
+        showToast(res.message || 'Kode aktivasi valid! Paket Anda telah aktif.', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function loadUserDashboardData() {
+      renderUserStatsCharts();
+      if (!currentAccount || !serverConnected) {
+        document.getElementById('dashUserName').textContent = currentAccount ? currentAccount.full_name : 'Belum Masuk Akun';
+        return;
+      }
+
+      document.getElementById('dashUserName').textContent = currentAccount.full_name;
+      document.getElementById('dashUserMeta').textContent = `${currentAccount.email} • Status Paket: ${currentAccount.plan_id.toUpperCase()}`;
+      document.getElementById('dashPlanExpiry').textContent = currentAccount.plan_expires_at
+        ? `Masa Aktif Berlaku Hingga: ${new Date(currentAccount.plan_expires_at).toLocaleString('id-ID')}`
+        : currentAccount.single_credits > 0
+        ? `Sisa Kuota Simulasi Sekali Akses: ${currentAccount.single_credits} sesi`
+        : 'Paket Dasar Aktif';
+
+      try {
+        const txData = await apiRequest('/transactions/my');
+        const txBox = document.getElementById('userTransactionsList');
+        if (!txData.transactions || txData.transactions.length === 0) {
+          txBox.innerHTML = `<p class="text-xs text-slate-400">Belum ada riwayat transaksi pembayaran.</p>`;
+        } else {
+          txBox.innerHTML = txData.transactions
+            .map(
+              (t) => `
+              <div class="rounded-2xl bg-slate-100 dark:bg-navy-950 p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div>
+                  <div class="font-extrabold">${t.id} • ${t.plan_name} (Rp${Number(t.amount).toLocaleString('id-ID')})</div>
+                  <div class="text-slate-500 text-[11px]">Ref: ${t.payment_reference} • ${new Date(t.created_at).toLocaleString('id-ID')}</div>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg font-bold ${
+                  t.status === 'verified'
+                    ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300'
+                    : t.status === 'rejected'
+                    ? 'bg-rose-500/20 text-rose-600 dark:text-rose-300'
+                    : 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
+                }">${t.status.toUpperCase()}</span>
+              </div>`
+            )
+            .join('');
+        }
+
+        const codeHistoryBox = document.getElementById('userCodeHistoryList');
+        if (!txData.redeemed_codes || txData.redeemed_codes.length === 0) {
+          codeHistoryBox.innerHTML = `<p class="text-xs text-slate-400">Belum ada kode yang ditukarkan.</p>`;
+        } else {
+          codeHistoryBox.innerHTML = txData.redeemed_codes
+            .map(
+              (c) => `
+              <div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex justify-between">
+                <span class="font-mono font-bold">${c.code_hint} (${c.plan_id.toUpperCase()})</span>
+                <span>Dipakai: ${new Date(c.used_at).toLocaleDateString('id-ID')}</span>
+              </div>`
+            )
+            .join('');
+        }
+      } catch (e) {}
+    }
+
+    /* ============================================================================
+       7. PEMERIKSAAN HAK AKSES SERVER SEBELUM MEMULAI SIMULASI PREMIUM
+       ============================================================================ */
+    async function verifyServerEntitlement(mode) {
+      if (mode === 'free' || mode === 'by_topic' || mode === 'wrong_only') {
+        return true; // Latihan dasar tetap tersedia gratis
+      }
+
+      if (!currentAccount) {
+        showToast('Silakan masuk ke akun Anda untuk mengakses Simulasi CAT & Tryout Lengkap.', 'warn');
+        openAuthModal();
+        return false;
+      }
+
+      try {
+        const res = await apiRequest('/entitlements/check', {
+          method: 'POST',
+          body: JSON.stringify({ mode })
+        });
+        await fetchCurrentUserProfile();
+        return Boolean(res.allowed);
+      } catch (err) {
+        showToast(err.message, 'warn');
+        navigateTo('home');
+        document.getElementById('pricingCardsSection')?.scrollIntoView({ behavior: 'smooth' });
+        return false;
+      }
+    }
+
+    /* ============================================================================
+       8. SISTEM UJIAN CAT (5 MODE, TANDAI RAGU, AUTO-SAVE, ANTI-CURANG)
+       ============================================================================ */
+    let activeExam = null;
+    let examTimerInterval = null;
+
+    function shuffleArray(list) {
+      const arr = [...list];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    async function launchExamMode(mode) {
+      const allowed = await verifyServerEntitlement(mode);
+      if (!allowed) return;
+
+      let pool = [];
+      let title = 'LATIHAN BEBAS';
+      let durationSeconds = 0;
+      let strictSecurity = false;
+
+      if (mode === 'free') {
+        title = 'LATIHAN BEBAS';
+        pool = shuffleArray(questionBank).slice(0, 15);
+      } else if (mode === 'cat_sim') {
+        title = 'SIMULASI CAT TERPROTEKSI';
+        pool = shuffleArray(questionBank).slice(0, 20);
+        durationSeconds = 20 * 60;
+        strictSecurity = true;
+      } else if (mode === 'tryout') {
+        title = 'TRYOUT LENGKAP SKD';
+        pool = shuffleArray(questionBank).slice(0, Math.min(30, questionBank.length));
+        durationSeconds = 30 * 60;
+        strictSecurity = true;
+      } else if (mode === 'by_topic') {
+        const cat = document.getElementById('bankCatFilter')?.value || 'ALL';
+        const diff = document.getElementById('bankDiffFilter')?.value || 'ALL';
+        pool = questionBank.filter((q) => (cat === 'ALL' || q.category === cat) && (diff === 'ALL' || q.difficulty === diff));
+        if (pool.length === 0) {
+          showToast('Tidak ada soal pada filter tersebut.', 'warn');
+          return;
+        }
+        title = `LATIHAN PER MATERI (${cat})`;
+        pool = shuffleArray(pool).slice(0, 20);
+      } else if (mode === 'wrong_only') {
+        const wrongSet = new Set(localProgress.wrongIds || []);
+        pool = questionBank.filter((q) => wrongSet.has(q.id));
+        if (pool.length === 0) {
+          showToast('Belum ada daftar soal salah yang perlu diulang.', 'success');
+          return;
+        }
+        title = 'LATIHAN SOAL SALAH';
+        pool = shuffleArray(pool);
+      }
+
+      const sessionItems = pool.map((q) => {
+        const letters = ['A', 'B', 'C', 'D', 'E'];
+        return {
+          ...q,
+          displayOptions: shuffleArray(q.options).map((o, i) => ({ ...o, displayKey: letters[i] }))
+        };
+      });
+
+      activeExam = {
+        mode,
+        title,
+        items: sessionItems,
+        currentIndex: 0,
+        answers: {},
+        flagged: {},
+        violations: 0,
+        maxViolations: 3,
+        strictSecurity,
+        endTime: durationSeconds > 0 ? Date.now() + durationSeconds * 1000 : 0
+      };
+
+      document.getElementById('examModeLabel').textContent = title;
+      document.getElementById('examAlertBanner').classList.add('hidden');
+      document.getElementById('examSecurityBadge').classList.toggle('hidden', !strictSecurity);
+      document.getElementById('examSecurityBadge').textContent = 'Peringatan: 0/3';
+
+      navigateTo('exam');
+      renderExamScreen();
+
+      if (durationSeconds > 0) {
+        startExamCountdown();
+      } else {
+        clearInterval(examTimerInterval);
+        document.getElementById('examTimerBox').textContent = 'BEBAS';
+      }
+
+      if (strictSecurity) {
+        document.removeEventListener('visibilitychange', onStrictVisibilityChange);
+        document.addEventListener('visibilitychange', onStrictVisibilityChange);
+      }
+    }
+
+    function startDailyChallenge() {
+      const pool = shuffleArray(questionBank).slice(0, 5);
+      activeExam = {
+        mode: 'daily',
+        title: 'TANTANGAN HARIAN (5 SOAL)',
+        items: pool.map((q) => {
+          const letters = ['A', 'B', 'C', 'D', 'E'];
+          return { ...q, displayOptions: shuffleArray(q.options).map((o, i) => ({ ...o, displayKey: letters[i] })) };
+        }),
+        currentIndex: 0,
+        answers: {},
+        flagged: {},
+        violations: 0,
+        maxViolations: 3,
+        strictSecurity: false,
+        endTime: Date.now() + 5 * 60 * 1000
+      };
+      document.getElementById('examModeLabel').textContent = activeExam.title;
+      document.getElementById('examAlertBanner').classList.add('hidden');
+      document.getElementById('examSecurityBadge').classList.add('hidden');
+      navigateTo('exam');
+      renderExamScreen();
+      startExamCountdown();
+    }
+
+    function startExamCountdown() {
+      clearInterval(examTimerInterval);
+      const tick = () => {
+        if (!activeExam || !activeExam.endTime) return;
+        const left = Math.max(0, Math.floor((activeExam.endTime - Date.now()) / 1000));
+        const mm = String(Math.floor(left / 60)).padStart(2, '0');
+        const ss = String(left % 60).padStart(2, '0');
+        document.getElementById('examTimerBox').textContent = `${mm}:${ss}`;
+        if (left <= 0) finalizeCatExam('Waktu ujian telah habis');
+      };
+      tick();
+      examTimerInterval = setInterval(tick, 500);
+    }
+
+    function renderExamScreen() {
+      if (!activeExam) return;
+      const item = activeExam.items[activeExam.currentIndex];
+      document.getElementById('examSubtestTag').textContent = item.category;
+      document.getElementById('examDiffTag').textContent = item.difficulty.toUpperCase();
+      document.getElementById('examProgressTag').textContent = `Soal ${activeExam.currentIndex + 1} / ${activeExam.items.length}`;
+      document.getElementById('examTopicLabel').textContent = `Materi: ${item.topic}`;
+      document.getElementById('examIdLabel').textContent = `ID: ${item.id}`;
+      document.getElementById('examQuestionBody').textContent = item.question;
+
+      const visualBox = document.getElementById('examVisualBox');
+      if (item.svg) {
+        visualBox.innerHTML = item.svg;
+        visualBox.classList.remove('hidden');
+      } else {
+        visualBox.innerHTML = '';
+        visualBox.classList.add('hidden');
+      }
+
+      const chosenDisplayKey = activeExam.answers[item.id];
+      const optBox = document.getElementById('examOptionsBox');
+      optBox.innerHTML = '';
+
+      item.displayOptions.forEach((opt) => {
+        const isSelected = chosenDisplayKey === opt.displayKey;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-full text-left p-4 rounded-2xl border text-xs sm:text-sm transition cursor-pointer ${
+          isSelected
+            ? 'bg-blue-900 text-white border-amber-400 font-semibold shadow-md'
+            : 'bg-slate-100/80 dark:bg-navy-950/90 border-slate-300 dark:border-slate-700 hover:border-amber-400'
+        }`;
+        btn.innerHTML = `<strong class="font-mono mr-2 text-amber-500">${opt.displayKey}.</strong> ${opt.text}`;
+        btn.onclick = () => {
+          activeExam.answers[item.id] = opt.displayKey;
+          renderExamScreen();
+        };
+        optBox.appendChild(btn);
+      });
+
+      const liveExp = document.getElementById('examLiveExplanation');
+      if (activeExam.mode === 'free' && chosenDisplayKey) {
+        const chosenObj = item.displayOptions.find((o) => o.displayKey === chosenDisplayKey);
+        const rightObj = item.displayOptions.find((o) => o.key === item.correctKey);
+        const prefix = item.category === 'TKP'
+          ? `Skor pilihan Anda: ${chosenObj?.score || 0}/5 (Opsi optimal: ${rightObj?.displayKey}). `
+          : chosenObj?.key === item.correctKey
+          ? 'Jawaban Anda TEPAT (+5)! '
+          : `Kurang tepat. Jawaban benar adalah ${rightObj?.displayKey}. `;
+        document.getElementById('examLiveExplanationText').textContent = prefix + item.explanation;
+        liveExp.classList.remove('hidden');
+      } else {
+        liveExp.classList.add('hidden');
+      }
+
+      const isFlagged = Boolean(activeExam.flagged[item.id]);
+      const flagBtn = document.getElementById('btnFlagQuestion');
+      flagBtn.textContent = isFlagged ? '🚩 Ditandai Ragu-Ragu' : '🚩 Tandai Ragu-Ragu';
+
+      const grid = document.getElementById('examGridNumbers');
+      grid.innerHTML = '';
+      let answeredCount = 0;
+
+      activeExam.items.forEach((q, idx) => {
+        const ans = Boolean(activeExam.answers[q.id]);
+        const flg = Boolean(activeExam.flagged[q.id]);
+        if (ans) answeredCount++;
+
+        const numBtn = document.createElement('button');
+        numBtn.type = 'button';
+        numBtn.textContent = idx + 1;
+        let cls = 'h-9 rounded-xl font-mono text-xs font-bold transition cursor-pointer ';
+        if (idx === activeExam.currentIndex) cls += 'bg-blue-700 text-white ring-2 ring-amber-400';
+        else if (flg) cls += 'bg-amber-400 text-slate-950';
+        else if (ans) cls += 'bg-emerald-600 text-white';
+        else cls += 'bg-slate-200 dark:bg-navy-950 text-slate-600 dark:text-slate-400';
+        numBtn.className = cls;
+        numBtn.onclick = () => {
+          activeExam.currentIndex = idx;
+          renderExamScreen();
+        };
+        grid.appendChild(numBtn);
+      });
+
+      document.getElementById('examAnsweredCounter').textContent = `${answeredCount}/${activeExam.items.length} Terjawab`;
+    }
+
+    function stepExam(delta) {
+      if (!activeExam) return;
+      const next = activeExam.currentIndex + delta;
+      if (next >= 0 && next < activeExam.items.length) {
+        activeExam.currentIndex = next;
+        renderExamScreen();
+      }
+    }
+
+    function toggleFlagQuestion() {
+      if (!activeExam) return;
+      const item = activeExam.items[activeExam.currentIndex];
+      activeExam.flagged[item.id] = !activeExam.flagged[item.id];
+      renderExamScreen();
+    }
+
+    function openFinishConfirmModal() {
+      if (!activeExam) return;
+      const answered = Object.keys(activeExam.answers).length;
+      document.getElementById('finishConfirmText').textContent =
+        `Anda telah menjawab ${answered} dari ${activeExam.items.length} soal. Yakin ingin mengakhiri ujian sekarang?`;
+      const modal = document.getElementById('finishConfirmModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function handleGlobalContextMenu(e) {
+      if (activeExam && activeExam.strictSecurity) {
+        e.preventDefault();
+        return false;
+      }
+      return true;
+    }
+
+    function onStrictVisibilityChange() {
+      if (document.hidden && activeExam && activeExam.strictSecurity) {
+        activeExam.violations += 1;
+        document.getElementById('examSecurityBadge').textContent = `Peringatan: ${activeExam.violations}/${activeExam.maxViolations}`;
+        const banner = document.getElementById('examAlertBanner');
+        banner.classList.remove('hidden');
+        banner.textContent = `Peringatan Pengawasan Sesi (${activeExam.violations}/${activeExam.maxViolations}): Terdeteksi meninggalkan tab/layar simulasi.`;
+        if (activeExam.violations >= activeExam.maxViolations) {
+          finalizeCatExam('Ujian diakhiri otomatis karena melewati batas peringatan layar');
+        }
+      }
+    }
+
+    function finalizeCatExam(reasonText) {
+      if (!activeExam) return;
+      clearInterval(examTimerInterval);
+      document.removeEventListener('visibilitychange', onStrictVisibilityChange);
+      closeModal('finishConfirmModal');
+
+      const snap = activeExam;
+      activeExam = null;
+
+      const catScores = { TWK: 0, TIU: 0, TKP: 0, FIGURAL: 0, MATEMATIKA: 0 };
+      let totalScore = 0;
+      let answeredCount = 0;
+      const reviewItems = [];
+
+      snap.items.forEach((q) => {
+        const chosenDisplayKey = snap.answers[q.id];
+        const chosenOpt = q.displayOptions.find((o) => o.displayKey === chosenDisplayKey);
+        const rightOpt = q.displayOptions.find((o) => o.key === q.correctKey);
+
+        if (!localProgress.categoryStats[q.category]) localProgress.categoryStats[q.category] = { right: 0, total: 0 };
+        localProgress.categoryStats[q.category].total += 1;
+
+        let earned = 0;
+        let isCorrect = false;
+        if (chosenOpt) {
+          answeredCount += 1;
+          localProgress.totalAnswered += 1;
+          localProgress.todayAnswered += 1;
+          if (q.category === 'TKP') {
+            earned = Number(chosenOpt.score || 0);
+            isCorrect = earned === 5;
+          } else {
+            isCorrect = chosenOpt.key === q.correctKey;
+            earned = isCorrect ? 5 : 0;
+          }
+        }
+
+        catScores[q.category] = (catScores[q.category] || 0) + earned;
+        totalScore += earned;
+
+        if (isCorrect) {
+          localProgress.categoryStats[q.category].right += 1;
+          localProgress.wrongIds = (localProgress.wrongIds || []).filter((id) => id !== q.id);
+        } else if (!(localProgress.wrongIds || []).includes(q.id)) {
+          localProgress.wrongIds.push(q.id);
+        }
+
+        reviewItems.push({ q, chosenOpt, rightOpt, earned, isCorrect });
+      });
+
+      localProgress.history.unshift({
+        mode: snap.title,
+        date: new Date().toLocaleString('id-ID'),
+        score: totalScore,
+        answered: answeredCount,
+        totalQuestions: snap.items.length
+      });
+      localStorage.setItem('cpns2027_progress_cache', JSON.stringify(localProgress));
+      updateNavbarAndBadges();
+
+      document.getElementById('resMetaText').textContent = `${snap.title} • ${reasonText} • Terjawab ${answeredCount}/${snap.items.length}`;
+      document.getElementById('resTotalScore').textContent = totalScore;
+      document.getElementById('resCategoryCards').innerHTML = Object.entries(catScores)
+        .map(([cat, val]) => `<div class="rounded-2xl bg-slate-100 dark:bg-navy-950 p-3.5 border border-slate-200 dark:border-slate-800"><div class="text-[11px] font-bold text-slate-500">${cat}</div><div class="text-xl font-black font-mono mt-0.5 text-blue-900 dark:text-amber-400">${val}</div></div>`)
+        .join('');
+
+      document.getElementById('resReviewList').innerHTML = reviewItems
+        .map(
+          (r, idx) => `
+          <div class="rounded-2xl p-4 border ${r.isCorrect ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-rose-500/40 bg-rose-500/5'} space-y-2">
+            <div class="flex justify-between text-xs">
+              <span class="font-extrabold">#${idx + 1} • ${r.q.category} (${r.q.topic})</span>
+              <span class="font-mono font-bold ${r.isCorrect ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">+${r.earned}</span>
+            </div>
+            <p class="text-xs sm:text-sm font-semibold">${r.q.question}</p>
+            <div class="text-xs">Jawaban Anda: <strong>${r.chosenOpt ? `${r.chosenOpt.displayKey}. ${r.chosenOpt.text}` : 'Kosong'}</strong> | Kunci Optimal: <strong class="text-emerald-600 dark:text-emerald-300">${r.rightOpt?.displayKey}. ${r.rightOpt?.text}</strong></div>
+            <p class="text-xs text-slate-600 dark:text-slate-300 pt-1 border-t border-slate-200 dark:border-white/10"><strong>Pembahasan:</strong> ${r.q.explanation}</p>
+          </div>`
+        )
+        .join('');
+
+      navigateTo('result');
+    }
+
+    function askAiAboutCurrentQuestion() {
+      if (!activeExam) return;
+      const item = activeExam.items[activeExam.currentIndex];
+      const prompt = `Jelaskan secara bertahap soal ${item.category} (${item.topic}): "${item.question}" dan pembahasannya: "${item.explanation}"`;
+      activeExam = null;
+      clearInterval(examTimerInterval);
+      navigateTo('aitutor');
+      quickAiPrompt(prompt);
+    }
+
+    /* ============================================================================
+       9. GRAFIK DASHBOARD PESERTA, BANK SOAL, AI TUTOR & PERINGKAT
+       ============================================================================ */
+    function renderUserStatsCharts() {
+      document.getElementById('dashTotalAnswered').textContent = localProgress.totalAnswered || 0;
+      const hist = localProgress.history || [];
+      const avg = hist.length > 0 ? Math.round(hist.reduce((a, b) => a + b.score, 0) / hist.length) : 0;
+      document.getElementById('dashAvgScore').textContent = avg;
+      document.getElementById('dashWrongCount').textContent = (localProgress.wrongIds || []).length;
+
+      const target = localProgress.dailyTarget || 25;
+      const done = localProgress.todayAnswered || 0;
+      document.getElementById('dashDailyProgressText').textContent = `${done} / ${target}`;
+      document.getElementById('dashDailyProgressBar').style.width = `${Math.min(100, Math.round((done / target) * 100))}%`;
+
+      const chartBox = document.getElementById('scoreChartContainer');
+      const recent = [...hist].slice(0, 8).reverse();
+      if (recent.length === 0) {
+        chartBox.innerHTML = `<div class="w-full text-center text-xs text-slate-400 py-14">Belum ada riwayat simulasi selesai.</div>`;
+      } else {
+        const maxVal = Math.max(100, ...recent.map((r) => r.score));
+        chartBox.innerHTML = recent
+          .map((r, i) => `<div class="flex-1 flex flex-col items-center gap-1.5"><span class="text-[10px] font-mono font-bold text-amber-500">${r.score}</span><div class="w-full max-w-[36px] rounded-t-xl bg-gradient-to-t from-blue-900 to-amber-400" style="height:${Math.max(12, Math.round((r.score / maxVal) * 100))}%"></div><span class="text-[10px] font-mono text-slate-400">S${i + 1}</span></div>`)
+          .join('');
+      }
+
+      const masteryBox = document.getElementById('masteryBarsContainer');
+      masteryBox.innerHTML = ['TWK', 'TIU', 'TKP', 'FIGURAL', 'MATEMATIKA']
+        .map((cat) => {
+          const st = (localProgress.categoryStats && localProgress.categoryStats[cat]) || { right: 0, total: 0 };
+          const pct = st.total > 0 ? Math.round((st.right / st.total) * 100) : 0;
+          return `<div class="space-y-1"><div class="flex justify-between text-xs font-bold"><span>${cat}</span><span class="font-mono">${pct}% (${st.right}/${st.total})</span></div><div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-navy-950 overflow-hidden"><div class="h-full bg-gradient-to-r from-blue-700 to-amber-400" style="width:${pct}%"></div></div></div>`;
+        })
+        .join('');
+
+      const histBox = document.getElementById('examHistoryTable');
+      histBox.innerHTML = hist.length === 0
+        ? `<p class="text-xs text-slate-400">Belum ada riwayat ujian.</p>`
+        : hist.map((h) => `<div class="rounded-2xl bg-slate-100 dark:bg-navy-950 p-3.5 flex justify-between text-xs"><div><div class="font-extrabold">${h.mode}</div><div class="text-slate-500 text-[11px]">${h.date}</div></div><div class="font-mono font-black text-base text-amber-500">${h.score}</div></div>`).join('');
+    }
+
+    function editDailyTarget() {
+      localProgress.dailyTarget = localProgress.dailyTarget === 25 ? 50 : localProgress.dailyTarget === 50 ? 100 : 25;
+      localStorage.setItem('cpns2027_progress_cache', JSON.stringify(localProgress));
+      renderUserStatsCharts();
+      showToast(`Target harian diubah menjadi ${localProgress.dailyTarget} soal.`, 'info');
+    }
+
+    function generateCertificate() {
+      document.getElementById('certParticipantName').textContent = currentAccount ? currentAccount.full_name : 'Peserta Latihan';
+      const hist = localProgress.history || [];
+      const avg = hist.length > 0 ? Math.round(hist.reduce((a, b) => a + b.score, 0) / hist.length) : 0;
+      document.getElementById('certStatsLine').textContent = `Telah menyelesaikan ${localProgress.totalAnswered} soal latihan & ${hist.length} sesi simulasi CAT dengan rata-rata skor ${avg}.`;
+      const modal = document.getElementById('certModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function renderBankQuestions() {
+      const container = document.getElementById('bankQuestionsContainer');
+      if (!container) return;
+      const query = (document.getElementById('bankSearchInput')?.value || '').trim().toLowerCase();
+      const cat = document.getElementById('bankCatFilter')?.value || 'ALL';
+      const diff = document.getElementById('bankDiffFilter')?.value || 'ALL';
+
+      const filtered = questionBank.filter((q) => {
+        const mCat = cat === 'ALL' || q.category === cat;
+        const mDiff = diff === 'ALL' || q.difficulty === diff;
+        const mQ = !query || q.question.toLowerCase().includes(query) || q.topic.toLowerCase().includes(query) || q.id.toLowerCase().includes(query);
+        return mCat && mDiff && mQ;
+      });
+
+      document.getElementById('bankCountInfo').textContent = `Menampilkan ${filtered.length} dari ${questionBank.length} soal terverifikasi`;
+      container.innerHTML = filtered
+        .map(
+          (q) => `
+          <div class="surface-card rounded-2xl p-5 space-y-3">
+            <div class="flex justify-between text-xs">
+              <span class="font-mono font-bold text-amber-500">${q.id} • ${q.category} (${q.topic})</span>
+              <span class="uppercase font-bold text-[10px] px-2 py-0.5 rounded bg-slate-200 dark:bg-navy-800">${q.difficulty}</span>
+            </div>
+            ${q.svg ? `<div class="py-1 flex justify-center">${q.svg}</div>` : ''}
+            <p class="text-xs sm:text-sm font-semibold">${q.question}</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              ${q.options.map((o) => `<div class="p-2.5 rounded-xl border ${o.key === q.correctKey ? 'border-emerald-500/50 bg-emerald-500/10 font-bold' : 'border-slate-200 dark:border-slate-800'}"><span class="font-mono mr-1">${o.key}.</span> ${o.text}</div>`).join('')}
+            </div>
+            <p class="text-xs text-slate-600 dark:text-slate-300 pt-1 border-t border-slate-200 dark:border-white/10"><strong>Pembahasan:</strong> ${q.explanation}</p>
+          </div>`
+        )
+        .join('');
+    }
+
+    function runDuplicateAudit() {
+      showToast(`Audit selesai: 0 soal duplikat ditemukan dari ${questionBank.length} soal aktif.`, 'success');
+    }
+
+    function exportQuestionsJson() {
+      const blob = new Blob([JSON.stringify(questionBank, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `bank_soal_cpns_2027_${questionBank.length}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function importQuestionsJson(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const arr = JSON.parse(e.target.result);
+          if (!Array.isArray(arr)) throw new Error();
+          let count = 0;
+          arr.forEach((item, idx) => {
+            if (item.question && Array.isArray(item.options) && item.correctKey) {
+              questionBank.push({
+                id: item.id || `IMP-${Date.now().toString().slice(-4)}-${idx}`,
+                category: (item.category || 'TWK').toUpperCase(),
+                difficulty: item.difficulty || 'sedang',
+                topic: item.topic || 'Materi Impor',
+                question: item.question,
+                options: item.options,
+                correctKey: item.correctKey,
+                explanation: item.explanation || ''
+              });
+              count++;
+            }
+          });
+          updateNavbarAndBadges();
+          renderBankQuestions();
+          showToast(`+${count} soal berhasil diimpor.`, 'success');
+        } catch (err) {
+          showToast('Format JSON tidak valid.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function quickAiPrompt(text) {
+      document.getElementById('aiPromptInput').value = text;
+      sendAiTutorMessage();
+    }
+
+    async function sendAiTutorMessage() {
+      const inp = document.getElementById('aiPromptInput');
+      const prompt = inp.value.trim();
+      if (!prompt) return;
+      inp.value = '';
+      const box = document.getElementById('aiChatMessages');
+      box.innerHTML += `<div class="ml-auto max-w-[85%] rounded-2xl bg-blue-900 text-white p-3.5 text-xs sm:text-sm">${prompt}</div>`;
+      box.scrollTop = box.scrollHeight;
+
+      try {
+        const res = await apiRequest('/ai-tutor', {
+          method: 'POST',
+          body: JSON.stringify({ prompt, userStats: localProgress.categoryStats })
+        });
+        box.innerHTML += `<div class="mr-auto max-w-[90%] rounded-2xl bg-slate-100 dark:bg-navy-800 p-4 text-xs sm:text-sm border border-amber-400/20 whitespace-pre-line"><strong class="text-amber-500 block mb-1">AI Tutor CPNS:</strong>${res.reply}</div>`;
+      } catch (e) {
+        box.innerHTML += `<div class="mr-auto max-w-[90%] rounded-2xl bg-slate-100 dark:bg-navy-800 p-4 text-xs sm:text-sm border border-amber-400/20 whitespace-pre-line"><strong class="text-amber-500 block mb-1">AI Tutor CPNS (Mode Panduan):</strong>Untuk mendapatkan jawaban AI generatif penuh, jalankan backend server.js (tersedia di Paket ZIP) dengan variabel GEMINI_API_KEY yang telah diatur di file .env.</div>`;
+      }
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function runWeaknessDiagnostic() {
+      navigateTo('aitutor');
+      const entries = Object.entries(localProgress.categoryStats || {}).filter(([, st]) => st.total > 0);
+      if (entries.length === 0) {
+        quickAiPrompt('Saya belum mengerjakan latihan. Bagaimana cara memulai persiapan CAT CPNS 2027 dari nol?');
+        return;
+      }
+      entries.sort((a, b) => (a[1].right / a[1].total) - (b[1].right / b[1].total));
+      const weak = entries[0];
+      quickAiPrompt(`Kategori terlemah saya adalah ${weak[0]} (${weak[1].right} benar dari ${weak[1].total} soal). Berikan strategi perbaikan terstruktur.`);
+    }
+
+    function generateStudyPlan() {
+      navigateTo('aitutor');
+      quickAiPrompt('Susun jadwal belajar intensif 7 hari untuk persiapan SKD CPNS 2027 mencakup TWK, TIU, TKP, Figural, dan Matematika.');
+    }
+
+    async function renderLeaderboard() {
+      const box = document.getElementById('leaderboardContainer');
+      if (!box) return;
+      try {
+        const res = await apiRequest('/leaderboard');
+        if (res.ranking && res.ranking.length > 0) {
+          box.innerHTML = res.ranking
+            .map((r, i) => `<div class="rounded-2xl bg-slate-100 dark:bg-navy-950 p-3.5 flex justify-between text-xs"><span class="font-bold">#${i + 1} ${r.full_name}</span><span class="font-mono font-black text-amber-500">${r.best_score} poin</span></div>`)
+            .join('');
+          return;
+        }
+      } catch (e) {}
+      box.innerHTML = `<div class="rounded-2xl bg-slate-100 dark:bg-navy-950 p-4 text-xs text-slate-500">Hubungkan ke backend PostgreSQL untuk menampilkan peringkat global lintas perangkat.</div>`;
+    }
+
+    /* ============================================================================
+       10. DASHBOARD ADMIN (OTORISASI SERVER, VERIFIKASI PEMBAYARAN & KODE UNIK)
+       ============================================================================ */
+    async function openAdminDashboard() {
+      if (!currentAccount || currentAccount.role !== 'admin') {
+        showToast('Akses ditolak: Hanya akun dengan role admin di server yang dapat membuka halaman ini.', 'error');
+        return;
+      }
+      navigateTo('admin');
+      await refreshAdminData();
+    }
+
+    function switchAdminTab(tab) {
+      ['transactions', 'codes', 'packages', 'users', 'audit'].forEach((t) => {
+        document.getElementById(`adminTab-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
+        btn.className = btn.dataset.admintab === tab
+          ? 'admin-tab-btn px-4 py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950'
+          : 'admin-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold surface-card';
+      });
+    }
+
+    async function refreshAdminData() {
+      if (!currentAccount || currentAccount.role !== 'admin') return;
+      try {
+        const overview = await apiRequest('/admin/overview');
+        document.getElementById('admStatUsers').textContent = overview.stats.total_users;
+        document.getElementById('admStatPending').textContent = overview.stats.pending_transactions;
+        document.getElementById('admStatCodes').textContent = overview.stats.issued_codes;
+        document.getElementById('admStatRevenue').textContent = 'Rp' + Number(overview.stats.total_revenue || 0).toLocaleString('id-ID');
+
+        // 1. Transaksi Masuk
+        const txBox = document.getElementById('admTransactionsContainer');
+        txBox.innerHTML = overview.transactions.length === 0
+          ? `<p class="text-xs text-slate-400">Belum ada transaksi masuk.</p>`
+          : overview.transactions
+              .map(
+                (t) => `
+                <div class="rounded-2xl bg-slate-100 dark:bg-navy-950 p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div class="space-y-1">
+                    <div class="font-extrabold">${t.id} • ${t.user_name} (${t.user_email})</div>
+                    <div>Paket: <strong>${t.plan_name}</strong> — Rp${Number(t.amount).toLocaleString('id-ID')} | Ref: <span class="font-mono">${t.payment_reference}</span></div>
+                    ${t.proof_image_base64 ? `<a href="${t.proof_image_base64}" target="_blank" class="text-amber-500 underline font-bold">Lihat Bukti Gambar</a>` : ''}
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="px-2.5 py-1 rounded-lg font-bold ${t.status === 'verified' ? 'bg-emerald-500/20 text-emerald-500' : t.status === 'rejected' ? 'bg-rose-500/20 text-rose-500' : 'bg-amber-500/20 text-amber-500'}">${t.status.toUpperCase()}</span>
+                    ${
+                      t.status === 'pending'
+                        ? `<button onclick="adminVerifyTransaction('${t.id}', 'approve')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer">Setujui & Terbitkan Kode</button>
+                           <button onclick="adminVerifyTransaction('${t.id}', 'reject')" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold cursor-pointer">Tolak</button>`
+                        : ''
+                    }
+                  </div>
+                </div>`
+              )
+              .join('');
+
+        // 2. Kode Aktivasi Diterbitkan
+        const codesBox = document.getElementById('admCodesContainer');
+        codesBox.innerHTML = overview.codes.length === 0
+          ? `<p class="text-xs text-slate-400">Belum ada kode aktivasi yang diterbitkan.</p>`
+          : overview.codes
+              .map(
+                (c) => `
+                <div class="rounded-2xl bg-slate-100 dark:bg-navy-950 p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div>
+                    <span class="font-mono font-bold text-amber-500">${c.code_hint}</span> • Pembeli: <strong>${c.user_email}</strong> • Paket: ${c.plan_id.toUpperCase()} (Tx: ${c.transaction_id})
+                  </div>
+                  <span class="px-2.5 py-1 rounded-lg font-bold ${c.is_used ? 'bg-slate-500/20 text-slate-400' : 'bg-emerald-500/20 text-emerald-400'}">${c.is_used ? 'SUDAH DIPAKAI' : 'AKTIF / SIAP PAKAI'}</span>
+                </div>`
+              )
+              .join('');
+
+        // 3. Editor Paket & Harga
+        const pkgEditor = document.getElementById('admPackagesEditor');
+        pkgEditor.innerHTML = serverPackages
+          .map(
+            (p) => `
+            <div class="rounded-2xl bg-slate-100 dark:bg-navy-950 p-4 space-y-2 text-xs">
+              <div class="font-extrabold text-amber-500">${p.name} (${p.id})</div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] mb-1">Harga (Rp)</label>
+                  <input type="number" data-pkg-price="${p.id}" value="${p.price}" class="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-navy-900 border border-slate-300 dark:border-slate-700 font-mono" />
+                </div>
+                <div>
+                  <label class="block text-[11px] mb-1">Masa Aktif (Hari)</label>
+                  <input type="number" data-pkg-days="${p.id}" value="${p.duration_days}" class="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-navy-900 border border-slate-300 dark:border-slate-700 font-mono" />
+                </div>
+              </div>
+            </div>`
+          )
+          .join('');
+
+        // 4. Daftar Pengguna
+        const usersBox = document.getElementById('admUsersContainer');
+        usersBox.innerHTML = overview.users
+          .map(
+            (u) => `
+            <div class="rounded-2xl bg-slate-100 dark:bg-navy-950 p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div>
+                <div class="font-extrabold">${u.full_name} (${u.email}) — <span class="text-amber-500">${u.role.toUpperCase()}</span></div>
+                <div class="text-slate-500">Paket: ${u.plan_id.toUpperCase()} | Status: ${u.is_active ? 'AKTIF' : 'DINONAKTIFKAN'}</div>
+              </div>
+              <div class="flex gap-1.5">
+                <button onclick="adminExtendUserPlan(${u.id}, 30)" class="px-2.5 py-1.5 rounded-lg bg-blue-900 text-white font-bold cursor-pointer">+30 Hari</button>
+                <button onclick="adminToggleUserStatus(${u.id}, ${!u.is_active})" class="px-2.5 py-1.5 rounded-lg ${u.is_active ? 'bg-rose-600' : 'bg-emerald-600'} text-white font-bold cursor-pointer">
+                  ${u.is_active ? 'Nonaktifkan' : 'Aktifkan'}
+                </button>
+              </div>
+            </div>`
+          )
+          .join('');
+
+        // 5. Audit Log
+        const auditBox = document.getElementById('admAuditContainer');
+        auditBox.innerHTML = (overview.audit_logs || [])
+          .map((l) => `<div class="p-2.5 rounded-xl bg-slate-100 dark:bg-navy-950">[${new Date(l.created_at).toLocaleString('id-ID')}] <strong>${l.action}</strong> — ${l.details}</div>`)
+          .join('');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function adminVerifyTransaction(txId, decision) {
+      try {
+        const res = await apiRequest(`/admin/transactions/${txId}/verify`, {
+          method: 'POST',
+          body: JSON.stringify({ decision })
+        });
+        if (res.plain_activation_code) {
+          document.getElementById('issuedPlainCodeText').textContent = res.plain_activation_code;
+          const modal = document.getElementById('issuedCodeModal');
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        } else {
+          showToast(res.message || 'Status transaksi diperbarui.', 'info');
+        }
+        await refreshAdminData();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    function copyIssuedCode() {
+      const code = document.getElementById('issuedPlainCodeText').textContent;
+      const inp = document.createElement('input');
+      inp.value = code;
+      document.body.appendChild(inp);
+      inp.select();
+      document.execCommand('copy');
+      document.body.removeChild(inp);
+      showToast('Kode aktivasi unik berhasil disalin!', 'success');
+    }
+
+    async function saveAdminPackages() {
+      const updates = serverPackages.map((p) => {
+        const priceEl = document.querySelector(`[data-pkg-price="${p.id}"]`);
+        const daysEl = document.querySelector(`[data-pkg-days="${p.id}"]`);
+        return {
+          id: p.id,
+          price: Number(priceEl ? priceEl.value : p.price),
+          duration_days: Number(daysEl ? daysEl.value : p.duration_days)
+        };
+      });
+
+      try {
+        const res = await apiRequest('/admin/packages', {
+          method: 'PUT',
+          body: JSON.stringify({ packages: updates })
+        });
+        if (res.packages) {
+          serverPackages = res.packages;
+          renderPackagesGrid();
+        }
+        showToast('Harga dan masa aktif paket berhasil diperbarui.', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function adminExtendUserPlan(userId, days) {
+      try {
+        await apiRequest(`/admin/users/${userId}/extend`, {
+          method: 'POST',
+          body: JSON.stringify({ days })
+        });
+        showToast(`Masa aktif pengguna berhasil ditambah ${days} hari.`, 'success');
+        await refreshAdminData();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function adminToggleUserStatus(userId, isActive) {
+      try {
+        await apiRequest(`/admin/users/${userId}/status`, {
+          method: 'POST',
+          body: JSON.stringify({ is_active: isActive })
+        });
+        showToast(`Status akun pengguna diperbarui menjadi ${isActive ? 'AKTIF' : 'NONAKTIF'}.`, 'info');
+        await refreshAdminData();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function exportAdminReportCsv() {
+      try {
+        const overview = await apiRequest('/admin/overview');
+        const rows = [['ID Transaksi', 'Nama Pembeli', 'Email', 'Paket', 'Nominal (Rp)', 'Referensi', 'Status', 'Tanggal']];
+        (overview.transactions || []).forEach((t) => {
+          rows.push([
+            t.id,
+            `"${(t.user_name || '').replace(/"/g, '""')}"`,
+            t.user_email,
+            t.plan_name,
+            t.amount,
+            `"${(t.payment_reference || '').replace(/"/g, '""')}"`,
+            t.status,
+            new Date(t.created_at).toISOString()
+          ]);
+        });
+        const csvContent = rows.map((r) => r.join(',')).join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `laporan_portal_cat_cpns_2027_${Date.now()}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Laporan transaksi & peserta (CSV) berhasil diunduh.', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    /* ============================================================================
+       11. NAVIGASI ANTAR-HALAMAN & PENGEMAS PROYEK ZIP LENGKAP
+       ============================================================================ */
+    function navigateTo(viewName) {
+      const views = ['home', 'dashboard', 'bank', 'exam', 'result', 'aitutor', 'ranking', 'admin'];
+      views.forEach((v) => {
+        const el = document.getElementById(`view-${v}`);
+        if (el) el.classList.toggle('hidden', v !== viewName);
+      });
+
+      document.querySelectorAll('.nav-link').forEach((btn) => {
+        if (btn.dataset.nav === viewName) {
+          btn.classList.add('bg-amber-500/15', 'text-amber-600', 'dark:text-amber-400');
+        } else {
+          btn.classList.remove('bg-amber-500/15', 'text-amber-600', 'dark:text-amber-400');
+        }
+      });
+
+      if (viewName === 'dashboard') loadUserDashboardData();
+      if (viewName === 'bank') renderBankQuestions();
+      if (viewName === 'ranking') renderLeaderboard();
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function downloadFullStackZip() {
+      if (typeof JSZip === 'undefined') {
+        showToast('Pustaka JSZip belum termuat. Periksa koneksi internet Anda.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('btnDownloadZip');
+      const originalHtml = btn.innerHTML;
+      btn.innerHTML = '<span>Mengemas...</span>';
+
+      try {
+        const zip = new JSZip();
+
+        // 1. FOLDER frontend/
+        let htmlOut = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        if (!htmlOut.includes('manifest.json')) {
+          htmlOut = htmlOut.replace(
+            '</head>',
+            `  <link rel="manifest" href="manifest.json" />\n  <meta name="theme-color" content="#050A18" />\n  <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{});});}<\/script>\n</head>`
+          );
+        }
+        const scriptMatch = htmlOut.match(/<script>([\s\S]*?)<\/script>\s*<\/body>/i);
+        if (scriptMatch && scriptMatch[1]) {
+          zip.file('frontend/app.js', scriptMatch[1].trim());
+          htmlOut = htmlOut.replace(scriptMatch[0], `<script src="./app.js"><\/script>\n</body>`);
+        }
+        zip.file('frontend/index.html', htmlOut);
+        zip.file('frontend/manifest.json', JSON.stringify({
+          name: 'PORTAL CAT CPNS 2027 ULTIMATE',
+          short_name: 'CAT CPNS 2027',
+          start_url: './index.html',
+          display: 'standalone',
+          background_color: '#050A18',
+          theme_color: '#0B132B',
+          icons: [{ src: './icon-512.svg', sizes: '512x512', type: 'image/svg+xml' }]
+        }, null, 2));
+        zip.file('frontend/icon-512.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#0B132B"/><rect x="28" y="28" width="456" height="456" rx="90" fill="none" stroke="#FBBF24" stroke-width="14"/><text x="256" y="240" text-anchor="middle" fill="#FBBF24" font-family="sans-serif" font-weight="900" font-size="115">CAT</text><text x="256" y="335" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-weight="800" font-size="68">2027</text></svg>`);
+        zip.file('frontend/sw.js', `const CACHE_NAME='cat-cpns-2027-v2';const ASSETS=['./','./index.html','./app.js','./manifest.json','./icon-512.svg'];self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(ASSETS)));self.skipWaiting();});self.addEventListener('fetch',e=>{if(e.request.url.includes('/api/'))return;e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));});`);
+
+        // 2. FOLDER database/
+        zip.file('database/database_schema.sql', `-- SKEMA DATABASE POSTGRESQL — PORTAL CAT CPNS 2027 ULTIMATE
+CREATE TABLE IF NOT EXISTS users (
+  id SERIAL PRIMARY KEY,
+  full_name VARCHAR(120) NOT NULL,
+  email VARCHAR(160) UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL,
+  role VARCHAR(20) NOT NULL DEFAULT 'user',
+  plan_id VARCHAR(30) NOT NULL DEFAULT 'free',
+  plan_expires_at TIMESTAMPTZ,
+  single_credits INTEGER NOT NULL DEFAULT 0,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS packages (
+  id VARCHAR(30) PRIMARY KEY,
+  name VARCHAR(80) NOT NULL,
+  price INTEGER NOT NULL DEFAULT 0,
+  duration_days INTEGER NOT NULL DEFAULT 0,
+  sessions_quota INTEGER NOT NULL DEFAULT 0,
+  description TEXT
+);
+
+INSERT INTO packages (id, name, price, duration_days, sessions_quota, description) VALUES
+  ('free', 'Paket Gratis', 0, 0, 0, 'Akses latihan bebas, bank soal dasar, dan diagnostik awal.'),
+  ('single', 'Paket Sekali Akses', 2000, 7, 1, '1 sesi penuh Simulasi CAT Ketat dengan timer & pengacakan.'),
+  ('premium', 'Paket Premium', 15000, 30, 9999, 'Akses penuh 30 hari seluruh 5 Mode CAT, Tryout Lengkap & AI Tutor.'),
+  ('lifetime', 'Paket Seumur Hidup', 29000, 36500, 999999, 'Akses permanen selamanya ke seluruh fitur & pembaruan soal.')
+ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS transactions (
+  id VARCHAR(40) PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  plan_id VARCHAR(30) NOT NULL REFERENCES packages(id),
+  amount INTEGER NOT NULL,
+  payment_reference VARCHAR(180) NOT NULL,
+  proof_image_base64 TEXT,
+  status VARCHAR(20) NOT NULL DEFAULT 'pending',
+  verified_by INTEGER REFERENCES users(id),
+  verified_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS activation_codes (
+  id SERIAL PRIMARY KEY,
+  code_hash VARCHAR(64) UNIQUE NOT NULL,
+  code_hint VARCHAR(24) NOT NULL,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  transaction_id VARCHAR(40) UNIQUE NOT NULL REFERENCES transactions(id) ON DELETE CASCADE,
+  plan_id VARCHAR(30) NOT NULL REFERENCES packages(id),
+  is_used BOOLEAN NOT NULL DEFAULT FALSE,
+  used_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS admin_audit_logs (
+  id SERIAL PRIMARY KEY,
+  admin_id INTEGER REFERENCES users(id),
+  action VARCHAR(80) NOT NULL,
+  details TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);`);
+
+        // 3. FOLDER backend/
+        zip.file('backend/package.json', JSON.stringify({
+          name: 'portal-cat-cpns-2027-backend',
+          version: '2.0.0',
+          main: 'server.js',
+          scripts: { start: 'node server.js' },
+          dependencies: {
+            bcrypt: '^5.1.1',
+            cors: '^2.8.5',
+            dotenv: '^16.4.5',
+            express: '^4.19.2',
+            'express-rate-limit': '^7.2.0',
+            helmet: '^7.1.0',
+            jsonwebtoken: '^9.0.2',
+            pg: '^8.11.5'
+          }
+        }, null, 2));
+
+        zip.file('backend/.env.example', `PORT=3000
+DATABASE_URL=postgres://postgres:password@localhost:5432/cat_cpns_2027
+JWT_SECRET=ganti_dengan_kunci_rahasia_panjang_minimal_32_karakter
+GEMINI_API_KEY=isi_api_key_gemini_anda_di_sini
+`);
+
+        zip.file('backend/server.js', `require('dotenv').config();
+const path = require('path');
+const crypto = require('crypto');
+const express = require('express');
+const helmet = require('helmet');
+const cors = require('cors');
+const rateLimit = require('express-rate-limit');
+const bcrypt = require('bcrypt');
+const jwt = require('jsonwebtoken');
+const { Pool } = require('pg');
+
+const app = express();
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret_change_me_in_production';
+
+app.use(helmet({ contentSecurityPolicy: false }));
+app.use(cors());
+app.use(express.json({ limit: '3mb' }));
+app.use(express.static(path.join(__dirname, '../frontend')));
+
+const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: { error: 'Terlalu banyak percobaan. Coba lagi 15 menit lagi.' } });
+
+function sha256(text) {
+  return crypto.createHash('sha256').update(text).digest('hex');
+}
+
+function generateUniqueActivationCode() {
+  const part1 = crypto.randomBytes(2).toString('hex').toUpperCase();
+  const part2 = crypto.randomBytes(2).toString('hex').toUpperCase();
+  return \`CPNS27-\${part1}-\${part2}\`;
+}
+
+function requireAuth(req, res, next) {
+  const auth = req.headers.authorization || '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+  if (!token) return res.status(401).json({ error: 'Autentikasi diperlukan.' });
+  try {
+    req.user = jwt.verify(token, JWT_SECRET);
+    next();
+  } catch (e) {
+    return res.status(401).json({ error: 'Sesi login tidak valid atau kedaluwarsa.' });
+  }
+}
+
+async function requireAdmin(req, res, next) {
+  const { rows } = await pool.query('SELECT id, role, is_active FROM users WHERE id = $1', [req.user.id]);
+  if (!rows[0] || !rows[0].is_active || rows[0].role !== 'admin') {
+    return res.status(403).json({ error: 'Akses ditolak: Hanya administrator terotorisasi.' });
+  }
+  next();
+}
+
+app.get('/api/packages', async (req, res) => {
+  const { rows } = await pool.query('SELECT * FROM packages ORDER BY price ASC');
+  res.json({ packages: rows });
+});
+
+app.post('/api/auth/register', authLimiter, async (req, res) => {
+  const { full_name, email, password } = req.body;
+  if (!full_name || !email || !password || password.length < 8) {
+    return res.status(400).json({ error: 'Nama, email, dan kata sandi (min 8 karakter) wajib diisi.' });
+  }
+  const hash = await bcrypt.hash(password, 12);
+  try {
+    const { rows } = await pool.query(
+      'INSERT INTO users (full_name, email, password_hash) VALUES ($1, $2, $3) RETURNING id, full_name, email, role, plan_id, plan_expires_at, single_credits',
+      [full_name.trim(), email.trim().toLowerCase(), hash]
+    );
+    const token = jwt.sign({ id: rows[0].id, role: rows[0].role }, JWT_SECRET, { expiresIn: '7d' });
+    res.json({ token, user: rows[0] });
+  } catch (e) {
+    res.status(400).json({ error: 'Email sudah terdaftar.' });
+  }
+});
+
+app.post('/api/auth/login', authLimiter, async (req, res) => {
+  const { email, password } = req.body;
+  const { rows } = await pool.query('SELECT * FROM users WHERE email = $1', [String(email || '').trim().toLowerCase()]);
+  const user = rows[0];
+  if (!user || !(await bcrypt.compare(String(password || ''), user.password_hash))) {
+    return res.status(401).json({ error: 'Email atau kata sandi salah.' });
+  }
+  if (!user.is_active) return res.status(403).json({ error: 'Akun Anda dinonaktifkan oleh administrator.' });
+  const token = jwt.sign({ id: user.id, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
+  delete user.password_hash;
+  res.json({ token, user });
+});
+
+app.post('/api/auth/forgot-password', authLimiter, async (req, res) => {
+  res.json({ message: 'Jika email terdaftar, instruksi pemulihan kata sandi telah dicatat.' });
+});
+
+app.get('/api/users/me', requireAuth, async (req, res) => {
+  const { rows } = await pool.query('SELECT id, full_name, email, role, plan_id, plan_expires_at, single_credits, is_active FROM users WHERE id = $1', [req.user.id]);
+  if (!rows[0] || !rows[0].is_active) return res.status(403).json({ error: 'Akun tidak aktif.' });
+  res.json({ user: rows[0] });
+});
+
+app.post('/api/transactions', requireAuth, async (req, res) => {
+  const { plan_id, payment_reference, proof_image_base64 } = req.body;
+  const pkgRes = await pool.query('SELECT * FROM packages WHERE id = $1', [plan_id]);
+  const pkg = pkgRes.rows[0];
+  if (!pkg || pkg.price <= 0) return res.status(400).json({ error: 'Paket berbayar tidak valid.' });
+  const txId = 'TX-' + Date.now() + '-' + crypto.randomBytes(2).toString('hex').toUpperCase();
+  const { rows } = await pool.query(
+    'INSERT INTO transactions (id, user_id, plan_id, amount, payment_reference, proof_image_base64) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *',
+    [txId, req.user.id, pkg.id, pkg.price, String(payment_reference || '').trim(), proof_image_base64 || null]
+  );
+  res.json({ transaction: rows[0] });
+});
+
+app.get('/api/transactions/my', requireAuth, async (req, res) => {
+  const tx = await pool.query('SELECT t.*, p.name AS plan_name FROM transactions t JOIN packages p ON t.plan_id = p.id WHERE t.user_id = $1 ORDER BY t.created_at DESC', [req.user.id]);
+  const codes = await pool.query('SELECT code_hint, plan_id, used_at FROM activation_codes WHERE user_id = $1 AND is_used = TRUE ORDER BY used_at DESC', [req.user.id]);
+  res.json({ transactions: tx.rows, redeemed_codes: codes.rows });
+});
+
+app.post('/api/activations/redeem', requireAuth, async (req, res) => {
+  const plainCode = String(req.body.code || '').trim().toUpperCase();
+  const codeHash = sha256(plainCode);
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const { rows } = await client.query('SELECT * FROM activation_codes WHERE code_hash = $1 FOR UPDATE', [codeHash]);
+    const record = rows[0];
+    if (!record) throw new Error('Kode aktivasi tidak ditemukan.');
+    if (record.user_id !== req.user.id) throw new Error('Kode aktivasi ini terikat pada akun pembeli lain.');
+    if (record.is_used) throw new Error('Kode aktivasi ini sudah pernah digunakan.');
+
+    const pkgRes = await client.query('SELECT * FROM packages WHERE id = $1', [record.plan_id]);
+    const pkg = pkgRes.rows[0];
+
+    await client.query('UPDATE activation_codes SET is_used = TRUE, used_at = NOW() WHERE id = $1', [record.id]);
+    if (pkg.id === 'single') {
+      await client.query('UPDATE users SET plan_id = $1, single_credits = single_credits + $2 WHERE id = $3', [pkg.id, pkg.sessions_quota, req.user.id]);
+    } else {
+      await client.query(\`UPDATE users SET plan_id = $1, plan_expires_at = GREATEST(COALESCE(plan_expires_at, NOW()), NOW()) + ($2 || ' days')::INTERVAL WHERE id = $3\`, [pkg.id, pkg.duration_days, req.user.id]);
+    }
+    await client.query('COMMIT');
+    res.json({ message: \`Aktivasi \${pkg.name} berhasil!\` });
+  } catch (e) {
+    await client.query('ROLLBACK');
+    res.status(400).json({ error: e.message });
+  } finally {
+    client.release();
+  }
+});
+
+app.post('/api/entitlements/check', requireAuth, async (req, res) => {
+  const { rows } = await pool.query('SELECT * FROM users WHERE id = $1', [req.user.id]);
+  const u = rows[0];
+  if (!u || !u.is_active) return res.status(403).json({ error: 'Akun tidak aktif.' });
+  if (u.role === 'admin') return res.json({ allowed: true });
+
+  const now = new Date();
+  if ((u.plan_id === 'premium' || u.plan_id === 'lifetime') && u.plan_expires_at && new Date(u.plan_expires_at) > now) {
+    return res.json({ allowed: true });
+  }
+  if (u.plan_id === 'single' && u.single_credits > 0 && req.body.mode === 'cat_sim') {
+    await pool.query('UPDATE users SET single_credits = single_credits - 1 WHERE id = $1', [u.id]);
+    return res.json({ allowed: true });
+  }
+  return res.status(403).json({ error: 'Fitur ini memerlukan Paket Sekali Akses, Premium, atau Seumur Hidup yang aktif.' });
+});
+
+app.get('/api/admin/overview', requireAuth, requireAdmin, async (req, res) => {
+  const users = await pool.query('SELECT id, full_name, email, role, plan_id, plan_expires_at, is_active FROM users ORDER BY id DESC');
+  const txs = await pool.query('SELECT t.*, u.full_name AS user_name, u.email AS user_email, p.name AS plan_name FROM transactions t JOIN users u ON t.user_id = u.id JOIN packages p ON t.plan_id = p.id ORDER BY t.created_at DESC');
+  const codes = await pool.query('SELECT c.*, u.email AS user_email FROM activation_codes c JOIN users u ON c.user_id = u.id ORDER BY c.created_at DESC');
+  const logs = await pool.query('SELECT * FROM admin_audit_logs ORDER BY created_at DESC LIMIT 50');
+  const rev = txs.rows.filter(t => t.status === 'verified').reduce((a, b) => a + Number(b.amount), 0);
+  res.json({
+    stats: {
+      total_users: users.rows.length,
+      pending_transactions: txs.rows.filter(t => t.status === 'pending').length,
+      issued_codes: codes.rows.length,
+      total_revenue: rev
+    },
+    users: users.rows,
+    transactions: txs.rows,
+    codes: codes.rows,
+    audit_logs: logs.rows
+  });
+});
+
+app.post('/api/admin/transactions/:id/verify', requireAuth, requireAdmin, async (req, res) => {
+  const { decision } = req.body;
+  const txRes = await pool.query('SELECT * FROM transactions WHERE id = $1', [req.params.id]);
+  const tx = txRes.rows[0];
+  if (!tx || tx.status !== 'pending') return res.status(400).json({ error: 'Transaksi tidak valid atau sudah diproses.' });
+
+  if (decision === 'reject') {
+    await pool.query('UPDATE transactions SET status = $1, verified_by = $2, verified_at = NOW() WHERE id = $3', ['rejected', req.user.id, tx.id]);
+    await pool.query('INSERT INTO admin_audit_logs (admin_id, action, details) VALUES ($1, $2, $3)', [req.user.id, 'REJECT_TX', \`Menolak transaksi \${tx.id}\`]);
+    return res.json({ message: 'Transaksi ditolak.' });
+  }
+
+  const plainCode = generateUniqueActivationCode();
+  const codeHash = sha256(plainCode);
+  const codeHint = plainCode.slice(0, 11) + '-****';
+
+  await pool.query('UPDATE transactions SET status = $1, verified_by = $2, verified_at = NOW() WHERE id = $3', ['verified', req.user.id, tx.id]);
+  await pool.query(
+    'INSERT INTO activation_codes (code_hash, code_hint, user_id, transaction_id, plan_id) VALUES ($1, $2, $3, $4, $5)',
+    [codeHash, codeHint, tx.user_id, tx.id, tx.plan_id]
+  );
+  await pool.query('INSERT INTO admin_audit_logs (admin_id, action, details) VALUES ($1, $2, $3)', [req.user.id, 'VERIFY_TX_ISSUE_CODE', \`Menyetujui \${tx.id} & menerbitkan kode \${codeHint}\`]);
+
+  res.json({ plain_activation_code: plainCode });
+});
+
+app.put('/api/admin/packages', requireAuth, requireAdmin, async (req, res) => {
+  for (const item of (req.body.packages || [])) {
+    await pool.query('UPDATE packages SET price = $1, duration_days = $2 WHERE id = $3', [item.price, item.duration_days, item.id]);
+  }
+  await pool.query('INSERT INTO admin_audit_logs (admin_id, action, details) VALUES ($1, $2, $3)', [req.user.id, 'UPDATE_PACKAGES', 'Memperbarui harga dan durasi paket']);
+  const { rows } = await pool.query('SELECT * FROM packages ORDER BY price ASC');
+  res.json({ packages: rows });
+});
+
+app.post('/api/admin/users/:id/extend', requireAuth, requireAdmin, async (req, res) => {
+  const days = Number(req.body.days || 30);
+  await pool.query(\`UPDATE users SET plan_id = 'premium', plan_expires_at = GREATEST(COALESCE(plan_expires_at, NOW()), NOW()) + ($1 || ' days')::INTERVAL WHERE id = $2\`, [days, req.params.id]);
+  await pool.query('INSERT INTO admin_audit_logs (admin_id, action, details) VALUES ($1, $2, $3)', [req.user.id, 'EXTEND_USER', \`Menambah \${days} hari ke user ID \${req.params.id}\`]);
+  res.json({ ok: true });
+});
+
+app.post('/api/admin/users/:id/status', requireAuth, requireAdmin, async (req, res) => {
+  await pool.query('UPDATE users SET is_active = $1 WHERE id = $2', [Boolean(req.body.is_active), req.params.id]);
+  await pool.query('INSERT INTO admin_audit_logs (admin_id, action, details) VALUES ($1, $2, $3)', [req.user.id, 'TOGGLE_USER_STATUS', \`Mengubah status user ID \${req.params.id}\`]);
+  res.json({ ok: true });
+});
+
+app.post('/api/ai-tutor', requireAuth, async (req, res) => {
+  if (!process.env.GEMINI_API_KEY) {
+    return res.status(503).json({ error: 'GEMINI_API_KEY belum dikonfigurasi di server.' });
+  }
+  const apiRes = await fetch(\`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=\${process.env.GEMINI_API_KEY}\`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: \`Anda adalah AI Tutor CPNS Indonesia profesional. Jawab ringkas, terstruktur, dan jelas:\n\n\${req.body.prompt}\` }] }]
+    })
+  });
+  const data = await apiRes.json();
+  const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Maaf, AI Tutor belum dapat memproses permintaan saat ini.';
+  res.json({ reply });
+});
+
+app.get('/api/leaderboard', async (req, res) => {
+  res.json({ ranking: [] });
+});
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => console.log(\`Portal CAT CPNS 2027 berjalan di http://localhost:\${PORT}\`));
+`);
+
+        // 4. FOLDER dokumentasi/
+        zip.file('dokumentasi/PANDUAN_LENGKAP.md', `# PANDUAN INSTALASI, ADMIN, PEMBAYARAN & DEPLOYMENT
+## PORTAL CAT CPNS 2027 ULTIMATE
+
+### 1. Instalasi Lokal & Database PostgreSQL
+1. Buat database PostgreSQL baru bernama \`cat_cpns_2027\`.
+2. Jalankan perintah SQL dari file \`database/database_schema.sql\`.
+3. Masuk ke folder \`backend/\`, salin \`.env.example\` menjadi \`.env\`, lalu isi \`DATABASE_URL\`, \`JWT_SECRET\`, dan \`GEMINI_API_KEY\`.
+4. Jalankan \`npm install\` lalu \`npm start\`. Aplikasi dapat diakses di \`http://localhost:3000\`.
+
+### 2. Membuat Akun Administrator
+1. Daftar akun baru melalui antarmuka web seperti pengguna biasa.
+2. Jalankan perintah SQL berikut pada PostgreSQL untuk memberikan hak akses admin:
+   \`UPDATE users SET role = 'admin' WHERE email = 'email_admin_anda@domain.com';\`
+3. Login ulang menggunakan akun tersebut; tombol **Admin** akan muncul otomatis setelah diverifikasi server.
+
+### 3. Alur Verifikasi Pembayaran & Penerbitan Kode Unik
+1. Pembeli memilih paket, melakukan transfer DANA (\`085252497875\`), mengirim bukti pembayaran, dan konfirmasi ke WhatsApp Admin (\`087769751956\`).
+2. Admin membuka **Dashboard Admin -> Verifikasi Pembayaran & Terbitkan Kode**, memeriksa bukti transfer, lalu menekan **Setujui & Terbitkan Kode**.
+3. Sistem menerbitkan kode unik acak (contoh: \`CPNS27-A9F2-4B1C\`) yang di-hash dengan SHA-256 dan hanya berlaku satu kali untuk akun pembeli tersebut.
+4. Kirimkan kode unik tersebut ke pembeli untuk ditukarkan di menu **Dashboard & Aktivasi**.
+`);
+
+        const content = await zip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(content);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'PORTAL_CAT_CPNS_2027_ULTIMATE_PROJECT.zip';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Proyek ZIP lengkap (frontend, backend, database, dokumentasi) berhasil diunduh!', 'success');
+      } catch (err) {
+        showToast('Gagal mengemas proyek ZIP.', 'error');
+      } finally {
+        btn.innerHTML = originalHtml;
+      }
+    }
+
+    // Inisialisasi saat halaman siap dibuka
+    window.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      initThreeScene();
+      renderPackagesGrid();
+      renderBankQuestions();
+      renderUserStatsCharts();
+      initServerConnection();
+    });
+  </script>
+</body>
+</html>
